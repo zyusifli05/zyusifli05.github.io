@@ -40,6 +40,12 @@ After docking at Beacon, release the astronaut and choose **Match project cards*
 
 Edit the three Beacon project cards in the `beacon-post-template` in `about.html`: each has its own screenshot placeholder, title, short description, full description, role, challenges, result, reflection, skills, credits, and link to `project-1`, `hour-of-code`, or `robotics`. The same template supplies the card-match previews and the final post, so editing its slots updates both. These are temporary slots; no project details or images are invented.
 
+### Forge Prime contact code
+
+After docking at Forge Prime, release the astronaut and interact with the signal post. The astronaut lands and approaches the illustrated relay before its code hologram opens. Choose either decoder: rotate the radio dial to **95.5 MHz**, or enter the two missing letters in the scrambled message. The word option gives five attempts with Wordle-style letter feedback; both options reveal the same contact post. The encounter stays silent, supports keyboard and touch, and saves the decoded contact post for revisits.
+
+Replace the contact placeholders in the `forge-post-template` in `about.html`. The email, preferred contact method, and optional profile link are intentionally blank until you add your own details.
+
 ## Personalize
 
 Search the project for `EDIT HERE` to find the content to replace. Replace bracketed placeholders in the biography and each Mission Archive entry with your own writing and media. Each project has its own fields for description, role, challenges, result, reflection, skills, credits, cover photo and caption, two additional photos and captions, two video slots with captions, and optional links. The portrait setting in `js/main.js` is intentionally empty. When ready, place a portrait in `assets/images/` and set `PORTRAIT_SRC` to its path (for example, `assets/images/profile.jpg`). The astronaut visor uses an upright, cropped copy of that image; its crop can be adjusted at the marked SVG image dimensions in the same file. The Home page also shows the same image as an ordinary profile portrait.

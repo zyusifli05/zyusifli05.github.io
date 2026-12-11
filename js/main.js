@@ -206,6 +206,10 @@ if (solarStage) {
   const beaconPostScene = document.querySelector("#beacon-post-scene");
   const beaconPostCaption = document.querySelector("#beacon-post-caption");
   const beaconMatchDialog = document.querySelector("#beacon-match-dialog");
+  const forgePostTemplate = document.querySelector("#forge-post-template");
+  const forgeCodeTemplate = document.querySelector("#forge-code-template");
+  const forgePostScene = document.querySelector("#forge-post-scene");
+  const forgePostCaption = document.querySelector("#forge-post-caption");
   const beaconMemoryGrid = document.querySelector("#beacon-memory-grid");
   const beaconMatchCount = document.querySelector("#beacon-match-count");
   const beaconMatchStatus = document.querySelector("#beacon-match-status");
@@ -217,7 +221,7 @@ if (solarStage) {
   const planets = new Map([
     ["genesis", { name: "Genesis", description: "A quiet green world. Navigate the asteroid field to reveal its three-part story post." }],
     ["technos", { name: "Technos", description: "A world of blue circuits and quiet light. Restore three skill constellations to activate its archive." }],
-    ["forge-prime", { name: "Forge Prime", description: "A copper-red world with a warm horizon. [Planet interaction will be added later.]" }],
+    ["forge-prime", { name: "Forge Prime", description: "A copper-red world with a warm horizon. Approach the signal post and decipher its code to reveal the contact page." }],
     ["beacon", { name: "Beacon", description: "A small golden world above the dark. Match three project pairs to reveal the Beacon archive." }]
   ]);
   const technosConstellations = [
@@ -236,7 +240,10 @@ if (solarStage) {
     technosConstellations: [],
     technosPostActivated: false,
     beaconMatchedProjects: [],
-    beaconPostActivated: false
+    beaconPostActivated: false,
+    forgeApproached: false,
+    forgeCodeSolved: false,
+    forgePostActivated: false
   };
   let storageAvailable = true;
   let storageMessage = "";
@@ -258,6 +265,7 @@ if (solarStage) {
   let genesisEntryTimer = 0;
   let technosPostActive = false;
   let beaconPostActive = false;
+  let forgePostActive = false;
   let technosChallengeShape = 0;
   let technosConnectedStars = [];
   let technosDragPointerId = null;
@@ -270,6 +278,10 @@ if (solarStage) {
   let beaconMatchLocked = false;
   let beaconFlipTimer = 0;
   let beaconPreviewProject = null;
+  let forgeDialValue = 10;
+  let forgeDialPointerId = null;
+  let forgePuzzleMode = "dial";
+  let forgeWordGuesses = [];
   let currentPostPlanet = null;
   let currentPostScene = null;
   let genesisRunElapsed = 0;
@@ -327,6 +339,9 @@ if (solarStage) {
             && index >= 0 && index < 3))]
           : [];
         savedProgress.beaconPostActivated = parsed.beaconPostActivated === true;
+        savedProgress.forgeApproached = parsed.forgeApproached === true;
+        savedProgress.forgeCodeSolved = parsed.forgeCodeSolved === true;
+        savedProgress.forgePostActivated = parsed.forgePostActivated === true;
       }
     }
   } catch {
@@ -359,7 +374,7 @@ if (solarStage) {
     });
 
     const walking = phase === "astronaut" && !genesisRunPaused
-      && !genesisLandingActive && !technosPostActive && !beaconPostActive
+      && !genesisLandingActive && !technosPostActive && !beaconPostActive && !forgePostActive
       && !genesisPostDialog.open && !technosChallengeDialog.open && !beaconMatchDialog.open;
     touchMoveButtons.forEach((button) => {
       button.disabled = !walking;
@@ -371,6 +386,7 @@ if (solarStage) {
       ? "genesis-landing"
       : technosPostActive ? "technos-landing"
       : beaconPostActive ? "beacon-landing"
+      : forgePostActive ? "forge-landing"
       : genesisRunActive || genesisRunPaused ? "genesis-field" : "none";
     solarStage.classList.toggle("is-full-light", fullLight);
     solarStage.classList.toggle("is-thrusting", walking);
@@ -458,6 +474,10 @@ if (solarStage) {
       showBeaconArchivePanel(focus);
       return;
     }
+    if (currentPlanet === "forge-prime") {
+      showForgeSignalPanel(focus);
+      return;
+    }
     showPanel(`
       <p class="game-panel-kicker">PLANET / INTERACTION</p>
       <h3 id="game-panel-title">${planet.name}</h3>
@@ -518,6 +538,28 @@ if (solarStage) {
       </div>`, focus ? `[data-game-action="${actionName}"]` : undefined);
   };
 
+  const showForgeSignalPanel = (focus) => {
+    const actionName = savedProgress.forgeCodeSolved
+      ? "open-forge-post"
+      : savedProgress.forgeApproached ? "open-forge-code" : "start-forge-signal";
+    const actionLabel = savedProgress.forgeCodeSolved
+      ? "Open contact post"
+      : savedProgress.forgeApproached ? "Resume decoding" : "Approach signal post";
+    const description = savedProgress.forgeCodeSolved
+      ? "The contact signal is decoded. Reopen the Forge Prime contact post."
+      : savedProgress.forgeApproached
+        ? "The astronaut has reached the relay. Decode the signal to reveal the contact post."
+        : "A copper relay waits on the planet. Approach it, then decipher its signal to unlock the contact post.";
+    showPanel(`
+      <p class="game-panel-kicker">FORGE PRIME / CONTACT RELAY</p>
+      <h3 id="game-panel-title">A signal in the copper dust</h3>
+      <p>${description}</p>
+      <div class="game-panel-actions">
+        <button class="game-panel-primary" type="button" data-game-action="${actionName}">${actionLabel}</button>
+        <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
+      </div>`, focus ? `[data-game-action="${actionName}"]` : undefined);
+  };
+
   const clearGenesisAsteroids = () => {
     genesisAsteroids.forEach((asteroid) => asteroid.element.remove());
     genesisAsteroids = [];
@@ -547,17 +589,20 @@ if (solarStage) {
     genesisLandingActive = false;
     technosPostActive = false;
     beaconPostActive = false;
-    [genesisLandingScene, technosPostScene, beaconPostScene].forEach((scene) => {
+    forgePostActive = false;
+    [genesisLandingScene, technosPostScene, beaconPostScene, forgePostScene].forEach((scene) => {
       scene.hidden = true;
       scene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
     });
     genesisLandingCaption.textContent = "LANDING ON GENESIS";
     technosPostCaption.textContent = "LANDING ON TECHNOS";
     beaconPostCaption.textContent = "LANDING ON BEACON";
+    forgePostCaption.textContent = "LANDING ON FORGE PRIME";
     astronaut.classList.remove("is-landing", "is-entering-post");
     currentPostPlanet = null;
     currentPostScene = null;
     genesisPostDialog.classList.remove("is-hologram", "is-projecting", "is-expanding", "is-screen-ready");
+    genesisPostDialog.classList.remove("is-forge-code");
     const closeButton = genesisPostDialog.querySelector("#genesis-post-close");
     if (closeButton) closeButton.disabled = false;
     updateProgress();
@@ -599,7 +644,6 @@ if (solarStage) {
   const showGenesisPost = (focus) => showPlanetPost(genesisPostTemplate, "Genesis", focus);
   const showTechnosPost = (focus) => showPlanetPost(technosPostTemplate, "Technos", focus);
   const showBeaconPost = (focus) => showPlanetPost(beaconPostTemplate, "Beacon", focus);
-
   const showGenesisPausePanel = () => {
     showPanel(`
       <p class="game-panel-kicker">GENESIS / FLIGHT PAUSED</p>
@@ -626,7 +670,7 @@ if (solarStage) {
     if (genesisLandingTimer) window.clearTimeout(genesisLandingTimer);
     genesisLandingTimer = window.setTimeout(() => {
       genesisLandingTimer = 0;
-      if (genesisLandingActive || technosPostActive || beaconPostActive) callback();
+      if (genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive) callback();
     }, delay);
   };
 
@@ -636,6 +680,7 @@ if (solarStage) {
     genesisLandingActive = false;
     technosPostActive = false;
     beaconPostActive = false;
+    forgePostActive = false;
     if (currentPostScene) {
       currentPostScene.hidden = true;
       currentPostScene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
@@ -648,6 +693,7 @@ if (solarStage) {
     if (planet === "genesis") savedProgress.genesisLanded = true;
     if (planet === "technos") savedProgress.technosPostActivated = true;
     if (planet === "beacon") savedProgress.beaconPostActivated = true;
+    if (planet === "forge-prime") savedProgress.forgePostActivated = true;
     currentPostPlanet = null;
     currentPostScene = null;
     saveProgress();
@@ -662,28 +708,34 @@ if (solarStage) {
   };
 
   const startPostActivation = (planet) => {
+    hidePanel();
     const scene = planet === "genesis" ? genesisLandingScene
-      : planet === "technos" ? technosPostScene : beaconPostScene;
+      : planet === "technos" ? technosPostScene
+      : planet === "beacon" ? beaconPostScene : forgePostScene;
     const caption = planet === "genesis" ? genesisLandingCaption
-      : planet === "technos" ? technosPostCaption : beaconPostCaption;
+      : planet === "technos" ? technosPostCaption
+      : planet === "beacon" ? beaconPostCaption : forgePostCaption;
     const planetName = planets.get(planet).name;
     const postTemplate = planet === "genesis" ? genesisPostTemplate
-      : planet === "technos" ? technosPostTemplate : beaconPostTemplate;
+      : planet === "technos" ? technosPostTemplate
+      : planet === "beacon" ? beaconPostTemplate : forgeCodeTemplate;
     genesisLandingActive = planet === "genesis";
     technosPostActive = planet === "technos";
     beaconPostActive = planet === "beacon";
+    forgePostActive = planet === "forge-prime";
     currentPostPlanet = planet;
     currentPostScene = scene;
     scene.hidden = false;
     scene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
     caption.textContent = planet === "genesis" ? "LANDING ON GENESIS"
-      : planet === "technos" ? "CONSTELLATIONS ACCEPTED" : "PROJECT PAIRS ACCEPTED";
+      : planet === "technos" ? "CONSTELLATIONS ACCEPTED"
+      : planet === "beacon" ? "PROJECT PAIRS ACCEPTED" : "CODE PENDING";
     astronaut.classList.remove("is-moving", "is-entering-post");
     playerX = 50;
     playerY = 80;
     updateProgress();
     window.requestAnimationFrame(() => {
-      if (!genesisLandingActive && !technosPostActive && !beaconPostActive) return;
+      if (!genesisLandingActive && !technosPostActive && !beaconPostActive && !forgePostActive) return;
       scene.classList.add("is-landed");
       astronaut.classList.add("is-landing");
       astronaut.style.left = `${playerX}%`;
@@ -691,7 +743,7 @@ if (solarStage) {
     });
     genesisEntryTimer = window.setTimeout(() => {
       genesisEntryTimer = 0;
-      if (!genesisLandingActive && !technosPostActive && !beaconPostActive) return;
+      if (!genesisLandingActive && !technosPostActive && !beaconPostActive && !forgePostActive) return;
       scene.classList.add("is-entering");
       astronaut.classList.add("is-entering-post");
       playerY = 66;
@@ -706,6 +758,18 @@ if (solarStage) {
           scene.classList.add("is-hologram");
           caption.textContent = `${planetName.toUpperCase()} POST HOLOGRAM`;
           showPlanetPost(postTemplate, planetName, false, true);
+          if (planet === "forge-prime") {
+            genesisPostDialog.classList.add("is-forge-code");
+            savedProgress.forgeApproached = true;
+            saveProgress();
+            renderForgePuzzle();
+            window.requestAnimationFrame(() => {
+              const dial = genesisPostDialogContent.querySelector("#forge-radio-dial");
+              if (dial) dial.focus();
+            });
+            announce("Forge Prime relay reached. Choose a radio or word decoder to crack the contact code.");
+            return;
+          }
           announce(`The ${planetName} post hologram is active.`);
           schedulePostActivation(() => {
             genesisPostDialog.classList.add("is-expanding");
@@ -721,7 +785,213 @@ if (solarStage) {
       ? "Asteroid run complete. The astronaut is landing on Genesis."
       : planet === "technos"
         ? "All skill constellations complete. The Technos post is activating."
-        : "All project pairs matched. The Beacon post is activating.");
+        : planet === "beacon"
+          ? "All project pairs matched. The Beacon post is activating."
+          : "The astronaut is approaching the Forge Prime signal post.");
+  };
+
+  const forgeDialTarget = 16;
+  const forgeDialMax = 23;
+  const forgeFrequency = (value) => `${(87.5 + value * 0.5).toFixed(1)} MHz`;
+
+  const updateForgeDial = () => {
+    const dial = genesisPostDialogContent.querySelector("#forge-radio-dial");
+    const output = genesisPostDialogContent.querySelector("#forge-frequency");
+    const needle = genesisPostDialogContent.querySelector("#forge-radio-needle");
+    const meter = genesisPostDialogContent.querySelector(".forge-signal-meter");
+    const strengthBar = genesisPostDialogContent.querySelector("#forge-signal-strength");
+    const lockButton = genesisPostDialogContent.querySelector('[data-game-action="forge-lock-signal"]');
+    const status = genesisPostDialogContent.querySelector("#forge-dial-status");
+    if (!dial || !output || !needle || !meter || !strengthBar || !lockButton || !status) return;
+
+    const strength = Math.max(10, 100 - Math.abs(forgeDialTarget - forgeDialValue) * 7);
+    const frequency = forgeFrequency(forgeDialValue);
+    dial.setAttribute("aria-valuenow", `${forgeDialValue}`);
+    dial.setAttribute("aria-valuetext", frequency.replace(" MHz", " megahertz"));
+    needle.style.setProperty("--forge-dial-angle", `${-135 + forgeDialValue / forgeDialMax * 270}deg`);
+    output.textContent = frequency;
+    meter.setAttribute("aria-valuenow", `${strength}`);
+    strengthBar.style.width = `${strength}%`;
+    lockButton.disabled = forgeDialValue !== forgeDialTarget;
+    status.textContent = forgeDialValue === forgeDialTarget
+      ? "Carrier lock confirmed. Select Lock signal to decode."
+      : `Signal strength ${strength}%. Keep tuning toward 95.5 MHz.`;
+  };
+
+  const renderForgeWordGuesses = () => {
+    const rows = genesisPostDialogContent.querySelector("#forge-word-rows");
+    const retryButton = genesisPostDialogContent.querySelector('[data-game-action="retry-forge-word"]');
+    const input = genesisPostDialogContent.querySelector("#forge-word-input");
+    const submitButton = genesisPostDialogContent.querySelector('#forge-word-form button[type="submit"]');
+    if (!rows || !retryButton || !input || !submitButton) return;
+
+    rows.replaceChildren();
+    forgeWordGuesses.forEach((guess) => {
+      const row = document.createElement("div");
+      row.className = "forge-word-row";
+      row.setAttribute("aria-label", `Attempt ${guess.word}`);
+      [...guess.word].forEach((letter, index) => {
+        const tile = document.createElement("span");
+        tile.className = `forge-word-tile is-${guess.states[index]}`;
+        tile.textContent = letter;
+        tile.setAttribute("aria-label", `${letter}: ${guess.states[index]}`);
+        row.append(tile);
+      });
+      rows.append(row);
+    });
+
+    const outOfAttempts = forgeWordGuesses.length >= 5;
+    input.disabled = outOfAttempts;
+    submitButton.disabled = outOfAttempts;
+    retryButton.hidden = !outOfAttempts;
+  };
+
+  const renderForgePuzzle = () => {
+    const dialMode = genesisPostDialogContent.querySelector("#forge-dial-mode");
+    const wordMode = genesisPostDialogContent.querySelector("#forge-word-mode");
+    if (!dialMode || !wordMode) return;
+    dialMode.hidden = forgePuzzleMode !== "dial";
+    wordMode.hidden = forgePuzzleMode !== "word";
+    genesisPostDialogContent.querySelectorAll("[data-game-action^='forge-mode-']").forEach((button) => {
+      const selectedMode = button.dataset.gameAction === `forge-mode-${forgePuzzleMode}`;
+      button.setAttribute("aria-pressed", `${selectedMode}`);
+    });
+    updateForgeDial();
+    renderForgeWordGuesses();
+  };
+
+  const setForgePuzzleMode = (mode) => {
+    if (!["dial", "word"].includes(mode) || !genesisPostDialog.open) return;
+    forgePuzzleMode = mode;
+    renderForgePuzzle();
+    const target = mode === "dial"
+      ? genesisPostDialogContent.querySelector("#forge-radio-dial")
+      : genesisPostDialogContent.querySelector("#forge-word-input");
+    if (target) target.focus();
+  };
+
+  const showForgePost = (focus) => {
+    genesisPostDialog.classList.remove("is-forge-code");
+    showPlanetPost(forgePostTemplate, "Forge Prime", focus);
+    if (savedProgress.forgeCodeSolved && !savedProgress.forgePostActivated) {
+      savedProgress.forgePostActivated = true;
+      saveProgress();
+    }
+  };
+
+  const openForgeCode = () => {
+    if (savedProgress.forgeCodeSolved) {
+      showForgePost(true);
+      return;
+    }
+    if (!savedProgress.forgeApproached) {
+      startPostActivation("forge-prime");
+      return;
+    }
+    if (genesisPostDialog.open) return;
+
+    forgePostActive = true;
+    currentPostPlanet = "forge-prime";
+    currentPostScene = forgePostScene;
+    forgePostScene.hidden = false;
+    forgePostScene.classList.add("is-landed", "is-entering", "is-loading", "is-hologram");
+    showPlanetPost(forgeCodeTemplate, "Forge Prime", false, true);
+    genesisPostDialog.classList.add("is-forge-code");
+    renderForgePuzzle();
+    updateProgress();
+    window.requestAnimationFrame(() => {
+      const target = forgePuzzleMode === "dial"
+        ? genesisPostDialogContent.querySelector("#forge-radio-dial")
+        : genesisPostDialogContent.querySelector("#forge-word-input");
+      if (target) target.focus();
+    });
+    announce("Forge Prime code hologram opened. Choose the radio dial or missing-letter decoder.");
+  };
+
+  const pauseForgePuzzle = () => {
+    if (!genesisPostDialog.open || currentPostPlanet !== "forge-prime" || savedProgress.forgeCodeSolved) return;
+    genesisPostDialog.close();
+    genesisPostDialog.classList.remove("is-forge-code");
+    forgePostActive = false;
+    forgePostScene.hidden = true;
+    forgePostScene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
+    astronaut.classList.remove("is-landing", "is-entering-post");
+    currentPostPlanet = null;
+    currentPostScene = null;
+    showForgeSignalPanel(false);
+    updateProgress();
+    saveProgress();
+    solarStage.focus();
+    announce("Forge Prime decoder paused. Resume it from the planet panel when ready.");
+  };
+
+  const completeForgePuzzle = () => {
+    if (savedProgress.forgeCodeSolved || currentPostPlanet !== "forge-prime") return;
+    savedProgress.forgeCodeSolved = true;
+    savedProgress.forgeApproached = true;
+    saveProgress();
+    genesisPostDialogContent.innerHTML = forgePostTemplate.innerHTML;
+    genesisPostDialog.classList.remove("is-forge-code");
+    genesisPostDialog.querySelector("#planet-post-location").textContent = "FORGE PRIME FIELD POST";
+    genesisPostDialog.querySelector("#planet-post-footnote").textContent = "FORGE PRIME · CONTACT RELAY 04";
+    genesisPostDialog.querySelector("#genesis-post-close").setAttribute("aria-label", "Close Forge Prime contact post");
+    genesisPostDialog.classList.add("is-expanding");
+    forgePostScene.classList.add("is-expanding");
+    forgePostCaption.textContent = "CONTACT SIGNAL DECODED";
+    announce("Code accepted. The Forge Prime contact post is expanding from its hologram.");
+    schedulePostActivation(finishPostActivation, genesisPostExpandDuration);
+  };
+
+  const submitForgeWord = (event) => {
+    event.preventDefault();
+    if (!genesisPostDialog.open || forgePuzzleMode !== "word" || forgeWordGuesses.length >= 5) return;
+    const input = genesisPostDialogContent.querySelector("#forge-word-input");
+    const status = genesisPostDialogContent.querySelector("#forge-word-status");
+    if (!input || !status) return;
+    const missingLetters = input.value.trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(missingLetters)) {
+      status.textContent = "Enter two letters to complete the code.";
+      input.focus();
+      return;
+    }
+
+    const word = `O${missingLetters[0]}B${missingLetters[1]}T`;
+    const states = [...word].map((letter, index) => {
+      if (index === 0 || index === 2 || index === 4 || letter === "ORBIT"[index]) return "correct";
+      return "ORBIT".includes(letter) ? "present" : "absent";
+    });
+    forgeWordGuesses.push({ word, states });
+    input.value = "";
+    renderForgeWordGuesses();
+    if (word === "ORBIT") {
+      status.textContent = "Signal decoded. The contact relay is opening.";
+      completeForgePuzzle();
+      return;
+    }
+    status.textContent = forgeWordGuesses.length >= 5
+      ? "No attempts remain. Retry the word code or switch to the radio."
+      : "Not quite. Green letters are correct; amber letters belong elsewhere in the code.";
+    announce(status.textContent);
+    if (forgeWordGuesses.length < 5) input.focus();
+  };
+
+  const moveForgeDial = (amount) => {
+    if (!genesisPostDialog.open || forgePuzzleMode !== "dial") return;
+    forgeDialValue = Math.min(forgeDialMax, Math.max(0, forgeDialValue + amount));
+    updateForgeDial();
+  };
+
+  const turnForgeDialToPointer = (event) => {
+    const dial = event.target.closest("#forge-radio-dial");
+    if (!dial) return;
+    const bounds = dial.getBoundingClientRect();
+    const angle = Math.atan2(
+      event.clientY - bounds.top - bounds.height / 2,
+      event.clientX - bounds.left - bounds.width / 2
+    ) * 180 / Math.PI + 90;
+    const signedAngle = ((angle + 180) % 360 + 360) % 360 - 180;
+    forgeDialValue = Math.round(Math.min(135, Math.max(-135, signedAngle + 135)) / 270 * forgeDialMax);
+    updateForgeDial();
   };
 
   const landOnGenesis = () => {
@@ -1370,7 +1640,8 @@ if (solarStage) {
 
   const skipToFullLight = (scroll) => {
     if (genesisRunActive || genesisRunPaused) stopGenesisRun();
-    if (genesisLandingActive || technosPostActive || beaconPostActive) stopPlanetPostActivation();
+    if (genesisPostDialog.open && currentPostPlanet === "forge-prime") genesisPostDialog.close();
+    if (genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive) stopPlanetPostActivation();
     if (technosActivationTimer) window.clearTimeout(technosActivationTimer);
     technosActivationTimer = 0;
     if (technosChallengeDialog.open) closeTechnosChallenge();
@@ -1433,6 +1704,9 @@ if (solarStage) {
       } else if (currentPlanet === "beacon" && savedProgress.beaconPostActivated) {
         showBeaconPost(true);
         announce("Resumed on Beacon. The project archive is open.");
+      } else if (currentPlanet === "forge-prime" && savedProgress.forgeCodeSolved) {
+        showForgePost(true);
+        announce("Resumed on Forge Prime. The contact post is open.");
       } else {
         showPlanetPanel(true);
         announce(`Resumed on ${planets.get(currentPlanet).name}.`);
@@ -1511,6 +1785,11 @@ if (solarStage) {
       announce("Landed on Beacon. The project archive is ready to read.");
       return;
     }
+    if (currentPlanet === "forge-prime" && savedProgress.forgeCodeSolved) {
+      showForgePost(true);
+      announce("Landed on Forge Prime. The decoded contact post is ready to read.");
+      return;
+    }
     showPlanetPanel(true);
     announce(`Astronaut released on ${planets.get(currentPlanet).name}. Use arrow keys or W A S D to move.`);
   };
@@ -1536,7 +1815,7 @@ if (solarStage) {
   };
 
   const moveAstronaut = (direction) => {
-    if (phase !== "astronaut" || genesisRunPaused || genesisLandingActive || technosPostActive || beaconPostActive
+    if (phase !== "astronaut" || genesisRunPaused || genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive
       || genesisPostDialog.open || technosChallengeDialog.open || beaconMatchDialog.open) return;
     const step = 2.8;
     if (direction === "up") playerY = Math.max(12, playerY - step);
@@ -1553,7 +1832,7 @@ if (solarStage) {
 
   const startAstronautDrag = (event) => {
     if (event.button !== 0 || !event.isPrimary || phase !== "astronaut"
-      || genesisRunPaused || genesisLandingActive || technosPostActive || beaconPostActive
+      || genesisRunPaused || genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive
       || genesisPostDialog.open || technosChallengeDialog.open || beaconMatchDialog.open) return;
 
     const astronautBounds = astronaut.getBoundingClientRect();
@@ -1568,7 +1847,7 @@ if (solarStage) {
 
   const moveAstronautByPointer = (event) => {
     if (event.pointerId !== astronautDragPointerId || phase !== "astronaut"
-      || genesisRunPaused || genesisLandingActive || technosPostActive || beaconPostActive
+      || genesisRunPaused || genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive
       || genesisPostDialog.open || technosChallengeDialog.open || beaconMatchDialog.open) return;
 
     const bounds = solarStage.getBoundingClientRect();
@@ -1584,7 +1863,7 @@ if (solarStage) {
     if (event.pointerId !== astronautDragPointerId) return;
     astronautDragPointerId = null;
     astronaut.classList.remove("is-dragging");
-    if (phase === "astronaut" && !genesisRunPaused && !genesisLandingActive && !technosPostActive && !beaconPostActive) {
+    if (phase === "astronaut" && !genesisRunPaused && !genesisLandingActive && !technosPostActive && !beaconPostActive && !forgePostActive) {
       if (trailTimer) window.clearTimeout(trailTimer);
       trailTimer = window.setTimeout(() => astronaut.classList.remove("is-moving"), 320);
     } else {
@@ -1594,7 +1873,7 @@ if (solarStage) {
   };
 
   const openPlanetInteraction = () => {
-    if (phase !== "astronaut" || !currentPlanet || genesisLandingActive || technosPostActive || beaconPostActive
+    if (phase !== "astronaut" || !currentPlanet || genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive
       || genesisPostDialog.open || technosChallengeDialog.open || beaconMatchDialog.open) return;
     if (currentPlanet === "genesis") {
       if (savedProgress.genesisLanded) showGenesisPost(true);
@@ -1611,12 +1890,20 @@ if (solarStage) {
       openBeaconMemoryGame();
       return;
     }
+    if (currentPlanet === "forge-prime") {
+      openForgeCode();
+      return;
+    }
     showPlanetPanel(true);
     announce(`Planet interaction opened for ${planets.get(currentPlanet).name}.`);
   };
 
   const closeGenesisPost = () => {
-    const activationInProgress = genesisLandingActive || technosPostActive || beaconPostActive;
+    if (currentPostPlanet === "forge-prime" && !savedProgress.forgeCodeSolved) {
+      pauseForgePuzzle();
+      return;
+    }
+    const activationInProgress = genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive;
     if (genesisPostDialog.open) genesisPostDialog.close();
     updateProgress();
     solarStage.focus();
@@ -1635,6 +1922,9 @@ if (solarStage) {
     } else if (phase === "astronaut" && currentPlanet === "beacon" && savedProgress.beaconPostActivated) {
       solarStage.focus();
       announce("Beacon post closed. Press E or Interact to read it again.");
+    } else if (phase === "astronaut" && currentPlanet === "forge-prime" && savedProgress.forgePostActivated) {
+      solarStage.focus();
+      announce("Forge Prime contact post closed. Press E or Interact to read it again.");
     }
   });
 
@@ -1660,6 +1950,9 @@ if (solarStage) {
     } else if (phase === "astronaut" && currentPlanet === "beacon" && savedProgress.beaconPostActivated) {
       showBeaconPost(false);
     }
+    else if (phase === "astronaut" && currentPlanet === "forge-prime" && savedProgress.forgeCodeSolved) {
+      showForgePost(false);
+    }
     else if (phase === "astronaut" && currentPlanet) showPlanetPanel(false);
     else hidePanel();
     announce("Returned to the solar system view.");
@@ -1684,11 +1977,18 @@ if (solarStage) {
     savedProgress.technosPostActivated = false;
     savedProgress.beaconMatchedProjects = [];
     savedProgress.beaconPostActivated = false;
+    savedProgress.forgeApproached = false;
+    savedProgress.forgeCodeSolved = false;
+    savedProgress.forgePostActivated = false;
     technosConnectedStars = [];
     beaconCards = [];
     beaconFlippedCards = [];
     beaconMatchLocked = false;
     beaconPreviewProject = null;
+    forgeDialValue = 10;
+    forgeDialPointerId = null;
+    forgePuzzleMode = "dial";
+    forgeWordGuesses = [];
     phase = "start";
     currentPlanet = null;
     playerX = 50;
@@ -1708,7 +2008,7 @@ if (solarStage) {
     announce("Progress reset. No worlds are marked as visited.");
   };
 
-  const handleAction = (action) => {
+  const handleAction = (action, source) => {
     if (action === "start") beginGame();
     if (action === "resume") resumeGame();
     if (action === "reset") resetProgress();
@@ -1727,6 +2027,20 @@ if (solarStage) {
     if (action === "open-beacon-post") showBeaconPost(true);
     if (action === "close-beacon-match") closeBeaconMatchGame();
     if (action === "continue-beacon-match") continueBeaconMatch();
+    if (action === "start-forge-signal" || action === "open-forge-code") openForgeCode();
+    if (action === "open-forge-post") showForgePost(true);
+    if (action === "forge-mode-dial") setForgePuzzleMode("dial");
+    if (action === "forge-mode-word") setForgePuzzleMode("word");
+    if (action === "forge-dial-step") moveForgeDial(Number(source.dataset.step));
+    if (action === "forge-lock-signal" && forgeDialValue === forgeDialTarget) completeForgePuzzle();
+    if (action === "retry-forge-word") {
+      forgeWordGuesses = [];
+      renderForgeWordGuesses();
+      const status = genesisPostDialogContent.querySelector("#forge-word-status");
+      if (status) status.textContent = "Clue: this five-letter word describes a path followed through space. You have five guesses; green letters are correct and amber letters belong elsewhere.";
+      const input = genesisPostDialogContent.querySelector("#forge-word-input");
+      if (input) input.focus();
+    }
     if (action === "close-panel") hidePanel();
     if (action === "read-bio") scrollToBiography();
     if (action === "return-journey") returnFromFullLight();
@@ -1735,13 +2049,55 @@ if (solarStage) {
   document.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest("[data-game-action]");
-    if (button) handleAction(button.dataset.gameAction);
+    if (button) handleAction(button.dataset.gameAction, button);
   });
   planetStops.forEach((stop) => stop.addEventListener("click", () => travelTo(stop)));
   beaconMemoryGrid.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
     const card = event.target.closest("[data-beacon-card]");
     if (card) flipBeaconCard(card);
+  });
+  genesisPostDialogContent.addEventListener("submit", (event) => {
+    if (event.target instanceof HTMLFormElement && event.target.id === "forge-word-form") {
+      submitForgeWord(event);
+    }
+  });
+  genesisPostDialogContent.addEventListener("pointerdown", (event) => {
+    if (!(event.target instanceof Element) || !event.isPrimary || event.button !== 0) return;
+    const dial = event.target.closest("#forge-radio-dial");
+    if (!dial || forgePuzzleMode !== "dial") return;
+    forgeDialPointerId = event.pointerId;
+    dial.setPointerCapture(event.pointerId);
+    turnForgeDialToPointer(event);
+    event.preventDefault();
+  });
+  genesisPostDialogContent.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== forgeDialPointerId) return;
+    turnForgeDialToPointer(event);
+    event.preventDefault();
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((eventName) => {
+    genesisPostDialogContent.addEventListener(eventName, (event) => {
+      if (event.pointerId === forgeDialPointerId) forgeDialPointerId = null;
+    });
+  });
+  genesisPostDialogContent.addEventListener("keydown", (event) => {
+    if (!(event.target instanceof Element) || !event.target.matches("#forge-radio-dial")) return;
+    if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+      event.preventDefault();
+      moveForgeDial(1);
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+      event.preventDefault();
+      moveForgeDial(-1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      forgeDialValue = 0;
+      updateForgeDial();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      forgeDialValue = forgeDialMax;
+      updateForgeDial();
+    }
   });
   technosConstellationSky.addEventListener("pointerdown", startTechnosStarDrag);
   technosConstellationSky.addEventListener("pointermove", moveTechnosStarDrag);

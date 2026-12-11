@@ -148,6 +148,19 @@
           </div>
           <p class="genesis-landing-caption" id="beacon-post-caption">LANDING ON BEACON</p>
         </div>
+        <div class="genesis-landing-scene forge-post-scene" id="forge-post-scene" aria-hidden="true" hidden>
+          <div class="genesis-landing-planet">
+            <div class="genesis-post-terminal">
+              <span class="genesis-post-terminal-ring"></span>
+              <span class="genesis-post-terminal-beacon">⌁</span>
+              <span class="genesis-post-terminal-stem"></span>
+              <span class="genesis-post-terminal-base"></span>
+              <span class="genesis-post-terminal-label">CONTACT RELAY · 04</span>
+              <span class="genesis-post-terminal-progress"><i></i></span>
+            </div>
+          </div>
+          <p class="genesis-landing-caption" id="forge-post-caption">LANDING ON FORGE PRIME</p>
+        </div>
         <div class="genesis-run-hud" id="genesis-run-hud" aria-label="Genesis asteroid run status" hidden>
           <p>ASTEROID RUN <span id="genesis-run-time" role="timer" aria-live="off">20 s</span></p>
           <p id="genesis-run-hull">Hull 3 / 3</p>
@@ -364,6 +377,86 @@
                 <a class="beacon-project-link" href="projects.html#robotics">View Robotics <span aria-hidden="true">→</span></a>
               </section>
             </div>
+            <div class="game-panel-actions">
+              <button class="game-panel-primary" type="button" data-game-action="close-genesis-post">Continue exploring</button>
+              <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
+            </div>
+          </article>
+        </template>
+        <template id="forge-code-template">
+          <article class="genesis-post forge-code-post">
+            <p class="game-panel-kicker">FORGE PRIME / ENCRYPTED RELAY</p>
+            <h3 id="planet-post-title">Decode the contact signal</h3>
+            <p class="forge-code-intro">Choose a decoding route. Both reveal the same contact post when solved.</p>
+            <div class="forge-code-tabs" role="group" aria-label="Choose a code-deciphering game">
+              <button type="button" data-game-action="forge-mode-dial" aria-pressed="true">Tune the radio</button>
+              <button type="button" data-game-action="forge-mode-word" aria-pressed="false">Decode the message</button>
+            </div>
+            <section class="forge-code-mode" id="forge-dial-mode" aria-labelledby="forge-dial-heading">
+              <h4 id="forge-dial-heading">Tune the radio</h4>
+              <p>Rotate the dial to find the carrier at <strong>95.5 MHz</strong>. Drag around the dial, use the arrow keys, or tap the step buttons.</p>
+              <div class="forge-radio-dial-wrap">
+                <div class="forge-radio-dial" id="forge-radio-dial" role="slider" tabindex="0" aria-label="Radio tuning dial" aria-valuemin="0" aria-valuemax="23" aria-valuenow="10" aria-valuetext="92.5 megahertz">
+                  <span class="forge-radio-ticks" aria-hidden="true"></span>
+                  <span class="forge-radio-needle" id="forge-radio-needle" aria-hidden="true"></span>
+                  <span class="forge-radio-center" aria-hidden="true">FM</span>
+                </div>
+                <div class="forge-radio-readout">
+                  <p class="forge-frequency-label">CURRENT FREQUENCY</p>
+                  <output id="forge-frequency">92.5 MHz</output>
+                  <div class="forge-signal-meter" role="progressbar" aria-label="Signal strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <span id="forge-signal-strength"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="forge-dial-actions">
+                <button type="button" data-game-action="forge-dial-step" data-step="-1" aria-label="Turn dial down">−</button>
+                <button type="button" data-game-action="forge-dial-step" data-step="1" aria-label="Turn dial up">+</button>
+                <button class="game-panel-primary" type="button" data-game-action="forge-lock-signal" disabled>Lock signal</button>
+              </div>
+              <p class="forge-code-status" id="forge-dial-status" role="status" aria-live="polite">The receiver is searching. Adjust the dial to the marked frequency.</p>
+            </section>
+            <section class="forge-code-mode" id="forge-word-mode" aria-labelledby="forge-word-heading" hidden>
+              <h4 id="forge-word-heading">Decode the message</h4>
+              <p>Two letters are missing from the transmission. Enter them in order to complete the five-letter code.</p>
+              <p class="forge-scrambled-message" aria-label="The message reads O, missing letter, B, missing letter, T">
+                <span>O</span><span class="is-missing" aria-hidden="true">?</span><span>B</span><span class="is-missing" aria-hidden="true">?</span><span>T</span>
+              </p>
+              <form class="forge-word-form" id="forge-word-form">
+                <label for="forge-word-input">Type the two missing letters</label>
+                <div>
+                  <input id="forge-word-input" name="missing-letters" type="text" minlength="2" maxlength="2" pattern="[A-Za-z]{2}" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+                  <button class="game-panel-primary" type="submit">Transmit code</button>
+                </div>
+              </form>
+              <div class="forge-word-rows" id="forge-word-rows" role="group" aria-label="Code attempts"></div>
+              <p class="forge-code-status" id="forge-word-status" role="status" aria-live="polite">Clue: this five-letter word describes a path followed through space. You have five guesses; green letters are correct and amber letters belong elsewhere.</p>
+              <button class="forge-word-retry" type="button" data-game-action="retry-forge-word" hidden>Retry the word code</button>
+            </section>
+            <div class="game-panel-actions forge-code-footer">
+              <button class="game-panel-secondary" type="button" data-game-action="close-genesis-post">Pause and return to planet</button>
+            </div>
+          </article>
+        </template>
+        <template id="forge-post-template">
+          <article class="genesis-post forge-contact-post">
+            <p class="game-panel-kicker">FORGE PRIME / SIGNAL DECODED</p>
+            <h3 id="planet-post-title">Contact</h3>
+            <section>
+              <h4>Email</h4>
+              <!-- EDIT HERE: Add the email address you want visitors to use. -->
+              <p>[Add my email address]</p>
+            </section>
+            <section>
+              <h4>Preferred contact</h4>
+              <!-- EDIT HERE: Describe how you prefer to be contacted. -->
+              <p>[Add my preferred contact method]</p>
+            </section>
+            <section>
+              <h4>More links</h4>
+              <!-- EDIT HERE: Add an optional professional or social link. -->
+              <p>[Add an optional profile or portfolio link]</p>
+            </section>
             <div class="game-panel-actions">
               <button class="game-panel-primary" type="button" data-game-action="close-genesis-post">Continue exploring</button>
               <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
