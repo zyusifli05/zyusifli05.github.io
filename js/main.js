@@ -24,7 +24,7 @@ const astronautIllustration = (clipId) => `
         <stop offset="1" stop-color="#a96c49" />
       </linearGradient>
       <clipPath id="visor-clip-${clipId}" clipPathUnits="userSpaceOnUse">
-        <path d="M124 99 Q180 77 236 99 L242 128 Q237 160 180 167 Q123 160 118 128 Z" />
+        <path d="M180 80 C216 80 241 94 245 116 L242 140 C238 160 214 170 180 171 C146 170 122 160 118 140 L115 116 C119 94 144 80 180 80 Z" />
       </clipPath>
     </defs>
     <g class="astronaut-body">
@@ -66,10 +66,10 @@ const astronautIllustration = (clipId) => `
         <rect x="148" y="191" width="64" height="32" rx="12" fill="#c6c1b7" />
       </g>
       <g stroke="#303b49" stroke-linejoin="round" stroke-width="4">
-        <path d="M139 206 Q150 192 166 193 L194 193 Q210 192 221 206 L233 225 L222 351 Q220 370 204 378 L156 378 Q140 370 138 351 L127 225 Z" fill="url(#suit-${clipId})" />
-        <path d="M142 218 Q180 230 218 218" fill="none" stroke="#bd865f" stroke-width="5" />
-        <path d="M139 349 Q180 359 221 349" fill="none" stroke="#bd865f" stroke-width="5" />
-        <path d="M145 226 L148 253 M215 226 L212 253" fill="none" stroke="#c28c68" stroke-linecap="round" stroke-width="5" />
+        <path d="M132 205 Q145 190 164 192 L196 192 Q215 190 228 205 L240 225 L226 350 Q223 371 205 379 L155 379 Q137 371 134 350 L120 225 Z" fill="url(#suit-${clipId})" />
+        <path d="M136 218 Q180 233 224 218" fill="none" stroke="#bd865f" stroke-width="5" />
+        <path d="M135 349 Q180 361 225 349" fill="none" stroke="#bd865f" stroke-width="5" />
+        <path d="M139 225 L145 254 M221 225 L215 254" fill="none" stroke="#c28c68" stroke-linecap="round" stroke-width="5" />
         <path d="M180 190 L180 210" fill="none" stroke="#273344" stroke-width="13" />
       </g>
       <g>
@@ -88,14 +88,14 @@ const astronautIllustration = (clipId) => `
         <path d="M147 375 Q180 387 213 375" fill="none" />
       </g>
       <g>
-        <path d="M180 61 C221 61 249 83 251 119 L247 151 Q242 183 219 197 L141 197 Q118 183 113 151 L109 119 C111 83 139 61 180 61 Z" fill="url(#suit-${clipId})" stroke="#303b49" stroke-width="5" />
-        <path d="M180 72 C214 72 237 88 239 117 L236 144 Q231 164 212 174 L148 174 Q129 164 124 144 L121 117 C123 88 146 72 180 72 Z" fill="#263544" stroke="#bd865f" stroke-width="5" />
-        <path d="M124 99 Q180 77 236 99 L242 128 Q237 160 180 167 Q123 160 118 128 Z" fill="url(#visor-${clipId})" />
+        <path d="M180 49 C225 49 257 77 259 117 C261 158 243 186 215 198 L145 198 C117 186 99 158 101 117 C103 77 135 49 180 49 Z" fill="url(#suit-${clipId})" stroke="#303b49" stroke-width="5" />
+        <path d="M180 59 C218 59 247 83 249 116 C251 151 234 174 211 184 L149 184 C126 174 109 151 111 116 C113 83 142 59 180 59 Z" fill="#263544" stroke="#bd865f" stroke-width="5" />
+        <path d="M180 80 C216 80 241 94 245 116 L242 140 C238 160 214 170 180 171 C146 170 122 160 118 140 L115 116 C119 94 144 80 180 80 Z" fill="url(#visor-${clipId})" />
         <!-- EDIT HERE: Adjust x, y, width, and height to fine-tune the visor portrait crop. -->
-        <image class="astronaut-portrait" x="118" y="82" width="124" height="92" preserveAspectRatio="xMidYMid slice" clip-path="url(#visor-clip-${clipId})" />
-        <path d="M133 103 Q159 91 185 92" fill="none" stroke="#e9f1f3" stroke-linecap="round" stroke-opacity=".48" stroke-width="3" />
-        <path d="M218 138 L224 148 L235 153 L224 158 L218 168 L212 158 L201 153 L212 148 Z" fill="#f3f5ef" opacity=".96" />
-        <path d="M127 124 Q130 154 153 160" fill="none" stroke="#e2ebef" stroke-linecap="round" stroke-opacity=".22" stroke-width="3" />
+        <image class="astronaut-portrait" x="115" y="80" width="130" height="91" preserveAspectRatio="xMidYMid slice" clip-path="url(#visor-clip-${clipId})" />
+        <path d="M128 103 Q158 89 190 90" fill="none" stroke="#e9f1f3" stroke-linecap="round" stroke-opacity=".48" stroke-width="3" />
+        <path d="M220 137 L226 147 L237 152 L226 157 L220 167 L214 157 L203 152 L214 147 Z" fill="#f3f5ef" opacity=".96" />
+        <path d="M124 120 Q128 151 153 163" fill="none" stroke="#e2ebef" stroke-linecap="round" stroke-opacity=".22" stroke-width="3" />
       </g>
     </g>
   </svg>`;
