@@ -216,6 +216,9 @@ if (solarStage) {
   let currentPlanet = null;
   let playerX = 50;
   let playerY = 50;
+  let astronautDragPointerId = null;
+  let astronautDragOffsetX = 0;
+  let astronautDragOffsetY = 0;
   let fullLight = false;
   let phaseBeforeFullLight = "start";
   let flightTimer = 0;
@@ -234,7 +237,11 @@ if (solarStage) {
   let genesisDisplayedSeconds = -1;
   let genesisAsteroids = [];
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const genesisLandingDuration = reducedMotion ? 700 : 2500;
+  const genesisLandingEntryDelay = reducedMotion ? 100 : 1450;
+  const genesisPostApproachDuration = reducedMotion ? 100 : 1250;
+  const genesisPostLoadingDuration = reducedMotion ? 100 : 1300;
+  const genesisPostHologramDuration = reducedMotion ? 100 : 1750;
+  const genesisPostExpandDuration = reducedMotion ? 100 : 1550;
   const flightDuration = reducedMotion ? 0 : 920;
 
   const closeUpId = `astronaut-${astronautId++}`;
@@ -297,7 +304,8 @@ if (solarStage) {
       stop.disabled = phase !== "ship";
     });
 
-    const walking = phase === "astronaut" && !genesisRunPaused;
+    const walking = phase === "astronaut" && !genesisRunPaused
+      && !genesisLandingActive && !genesisPostDialog.open;
     touchMoveButtons.forEach((button) => {
       button.disabled = !walking;
     });
@@ -423,9 +431,12 @@ if (solarStage) {
     genesisEntryTimer = 0;
     genesisLandingActive = false;
     genesisLandingScene.hidden = true;
-    genesisLandingScene.classList.remove("is-landed", "is-entering");
+    genesisLandingScene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
     genesisLandingCaption.textContent = "LANDING ON GENESIS";
     astronaut.classList.remove("is-landing", "is-entering-post");
+    genesisPostDialog.classList.remove("is-hologram", "is-projecting", "is-expanding", "is-screen-ready");
+    const closeButton = genesisPostDialog.querySelector("#genesis-post-close");
+    if (closeButton) closeButton.disabled = false;
     updateProgress();
   };
 
@@ -438,10 +449,21 @@ if (solarStage) {
     genesisRunHull.textContent = `Hull ${genesisHull} / 3`;
   };
 
-  const showGenesisPost = (focus) => {
+  const showGenesisPost = (focus, hologram = false) => {
     hidePanel();
     genesisPostDialogContent.innerHTML = genesisPostTemplate.innerHTML;
-    if (!genesisPostDialog.open) genesisPostDialog.showModal();
+    const closeButton = genesisPostDialog.querySelector("#genesis-post-close");
+    closeButton.disabled = false;
+    if (!genesisPostDialog.open) {
+      genesisPostDialog.classList.remove("is-hologram", "is-projecting", "is-expanding", "is-screen-ready");
+      if (hologram) genesisPostDialog.classList.add("is-hologram");
+      genesisPostDialog.showModal();
+      if (hologram) {
+        window.requestAnimationFrame(() => {
+          if (genesisPostDialog.open) genesisPostDialog.classList.add("is-projecting");
+        });
+      }
+    }
     if (focus) {
       window.requestAnimationFrame(() => genesisPostDialog.querySelector("#genesis-post-close").focus());
     }
@@ -469,29 +491,46 @@ if (solarStage) {
       </div>`, '[data-game-action="retry-genesis-run"]');
   };
 
+  const scheduleGenesisLanding = (callback, delay) => {
+    if (genesisLandingTimer) window.clearTimeout(genesisLandingTimer);
+    genesisLandingTimer = window.setTimeout(() => {
+      genesisLandingTimer = 0;
+      if (genesisLandingActive) callback();
+    }, delay);
+  };
+
   const finishGenesisLanding = () => {
-    genesisLandingTimer = 0;
-    genesisEntryTimer = 0;
+    const postIsOpen = genesisPostDialog.open;
     genesisLandingActive = false;
     genesisLandingScene.hidden = true;
-    genesisLandingScene.classList.remove("is-landed", "is-entering");
+    genesisLandingScene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
     astronaut.classList.remove("is-landing", "is-entering-post");
+    genesisPostDialog.classList.add("is-screen-ready");
+    genesisPostDialog.classList.remove("is-hologram", "is-projecting", "is-expanding");
+    const closeButton = genesisPostDialog.querySelector("#genesis-post-close");
+    if (closeButton) closeButton.disabled = false;
     savedProgress.genesisLanded = true;
     saveProgress();
-    showGenesisPost(true);
-    announce("Landed on Genesis and entered the planet post.");
+    updateProgress();
+    if (postIsOpen) {
+      window.requestAnimationFrame(() => genesisPostDialog.querySelector("#genesis-post-close").focus());
+    }
+    announce(postIsOpen
+      ? "The Genesis post has expanded to full screen."
+      : "Genesis post activation is complete. Press E or Interact to read it.");
   };
 
   const landOnGenesis = () => {
     stopGenesisRun();
     genesisLandingActive = true;
     genesisLandingScene.hidden = false;
-    genesisLandingScene.classList.remove("is-landed", "is-entering");
+    genesisLandingScene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
     genesisLandingCaption.textContent = "LANDING ON GENESIS";
     astronaut.classList.remove("is-moving", "is-entering-post");
     solarStage.dataset.encounter = "genesis-landing";
     playerX = 50;
-    playerY = 70;
+    playerY = 80;
+    updateProgress();
     window.requestAnimationFrame(() => {
       if (!genesisLandingActive) return;
       genesisLandingScene.classList.add("is-landed");
@@ -499,15 +538,34 @@ if (solarStage) {
       astronaut.style.left = `${playerX}%`;
       astronaut.style.top = `${playerY}%`;
     });
-    const entryDelay = reducedMotion ? 250 : 1450;
     genesisEntryTimer = window.setTimeout(() => {
+      genesisEntryTimer = 0;
       if (!genesisLandingActive) return;
       genesisLandingScene.classList.add("is-entering");
       astronaut.classList.add("is-entering-post");
-      genesisLandingCaption.textContent = "ENTERING THE GENESIS POST";
-      announce("The astronaut has landed and is entering the Genesis post.");
-    }, entryDelay);
-    genesisLandingTimer = window.setTimeout(finishGenesisLanding, genesisLandingDuration);
+      playerY = 66;
+      astronaut.style.top = `${playerY}%`;
+      genesisLandingCaption.textContent = "ACTIVATING GENESIS POST";
+      announce("The astronaut has landed and is activating the Genesis post.");
+      scheduleGenesisLanding(() => {
+        genesisLandingScene.classList.add("is-loading");
+        genesisLandingCaption.textContent = "LOADING PLANET POST";
+        announce("Loading information from the Genesis planet post.");
+        scheduleGenesisLanding(() => {
+          genesisLandingScene.classList.add("is-hologram");
+          genesisLandingCaption.textContent = "GENESIS POST HOLOGRAM";
+          showGenesisPost(false, true);
+          announce("The Genesis post hologram is active.");
+          scheduleGenesisLanding(() => {
+            genesisPostDialog.classList.add("is-expanding");
+            genesisLandingScene.classList.add("is-expanding");
+            genesisLandingCaption.textContent = "EXPANDING FIELD NOTES";
+            announce("The Genesis post hologram is expanding to full screen.");
+            scheduleGenesisLanding(finishGenesisLanding, genesisPostExpandDuration);
+          }, genesisPostHologramDuration);
+        }, genesisPostLoadingDuration);
+      }, genesisPostApproachDuration);
+    }, genesisLandingEntryDelay);
     announce("Asteroid run complete. The astronaut is landing on Genesis.");
   };
 
@@ -807,7 +865,7 @@ if (solarStage) {
   };
 
   const moveAstronaut = (direction) => {
-    if (phase !== "astronaut" || genesisRunPaused) return;
+    if (phase !== "astronaut" || genesisRunPaused || genesisLandingActive || genesisPostDialog.open) return;
     const step = 2.8;
     if (direction === "up") playerY = Math.max(12, playerY - step);
     if (direction === "down") playerY = Math.min(82, playerY + step);
@@ -821,8 +879,48 @@ if (solarStage) {
     saveProgress();
   };
 
+  const startAstronautDrag = (event) => {
+    if (event.button !== 0 || !event.isPrimary || phase !== "astronaut"
+      || genesisRunPaused || genesisLandingActive || genesisPostDialog.open) return;
+
+    const astronautBounds = astronaut.getBoundingClientRect();
+    astronautDragPointerId = event.pointerId;
+    astronautDragOffsetX = event.clientX - (astronautBounds.left + astronautBounds.width / 2);
+    astronautDragOffsetY = event.clientY - (astronautBounds.top + astronautBounds.height / 2);
+    astronaut.setPointerCapture(event.pointerId);
+    astronaut.classList.add("is-dragging", "is-moving");
+    if (trailTimer) window.clearTimeout(trailTimer);
+    event.preventDefault();
+  };
+
+  const moveAstronautByPointer = (event) => {
+    if (event.pointerId !== astronautDragPointerId || phase !== "astronaut"
+      || genesisRunPaused || genesisLandingActive || genesisPostDialog.open) return;
+
+    const bounds = solarStage.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    playerX = Math.min(95, Math.max(5, ((event.clientX - astronautDragOffsetX - bounds.left) / bounds.width) * 100));
+    playerY = Math.min(82, Math.max(12, ((event.clientY - astronautDragOffsetY - bounds.top) / bounds.height) * 100));
+    astronaut.style.left = `${playerX}%`;
+    astronaut.style.top = `${playerY}%`;
+    event.preventDefault();
+  };
+
+  const finishAstronautDrag = (event) => {
+    if (event.pointerId !== astronautDragPointerId) return;
+    astronautDragPointerId = null;
+    astronaut.classList.remove("is-dragging");
+    if (phase === "astronaut" && !genesisRunPaused && !genesisLandingActive) {
+      if (trailTimer) window.clearTimeout(trailTimer);
+      trailTimer = window.setTimeout(() => astronaut.classList.remove("is-moving"), 320);
+    } else {
+      astronaut.classList.remove("is-moving");
+    }
+    saveProgress();
+  };
+
   const openPlanetInteraction = () => {
-    if (phase !== "astronaut" || !currentPlanet) return;
+    if (phase !== "astronaut" || !currentPlanet || genesisLandingActive || genesisPostDialog.open) return;
     if (currentPlanet === "genesis") {
       if (savedProgress.genesisLanded) showGenesisPost(true);
       else if (genesisRunActive) pauseGenesisRun();
@@ -835,9 +933,13 @@ if (solarStage) {
   };
 
   const closeGenesisPost = () => {
+    const activationInProgress = genesisLandingActive;
     if (genesisPostDialog.open) genesisPostDialog.close();
+    updateProgress();
     solarStage.focus();
-    announce("Genesis post closed. Press E or Interact to read it again.");
+    announce(activationInProgress
+      ? "Hologram closed. Genesis post activation will continue."
+      : "Genesis post closed. Press E or Interact to read it again.");
   };
 
   genesisPostDialog.addEventListener("close", () => {
@@ -926,6 +1028,11 @@ if (solarStage) {
   touchMoveButtons.forEach((button) => {
     button.addEventListener("click", () => moveAstronaut(button.dataset.move));
   });
+  astronaut.addEventListener("pointerdown", startAstronautDrag);
+  astronaut.addEventListener("pointermove", moveAstronautByPointer);
+  astronaut.addEventListener("pointerup", finishAstronautDrag);
+  astronaut.addEventListener("pointercancel", finishAstronautDrag);
+  astronaut.addEventListener("lostpointercapture", finishAstronautDrag);
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
@@ -938,6 +1045,7 @@ if (solarStage) {
       else if (["astronaut", "docked", "flight"].includes(phase)) returnToShip();
       return;
     }
+    if (genesisPostDialog.open) return;
     if (phase !== "astronaut" || event.altKey || event.ctrlKey || event.metaKey) return;
     const key = event.key.toLowerCase();
     const directions = {
