@@ -167,3 +167,465 @@ if (menuButton && navigation) {
     if (window.innerWidth > 560) closeMenu();
   });
 }
+
+const solarStage = document.querySelector("#solar-stage");
+
+if (solarStage) {
+  const gamePanel = document.querySelector("#game-panel");
+  const gamePanelContent = document.querySelector("#game-panel-content");
+  const progressStatus = document.querySelector("#game-progress-status");
+  const liveMessage = document.querySelector("#game-live-message");
+  const ship = document.querySelector(".game-ship");
+  const astronaut = document.querySelector("#game-astronaut");
+  const planetStops = [...document.querySelectorAll(".planet-stop")];
+  const touchMoveButtons = [...document.querySelectorAll("[data-move]")];
+  const touchInteractButton = document.querySelector('[data-game-action="interact"]');
+  const touchReturnButton = document.querySelector('[data-game-action="return-ship"]');
+  const resumeButton = document.querySelector('[data-game-action="resume"]');
+  const resetButton = document.querySelector('[data-game-action="reset"]');
+  const biography = document.querySelector("#biography");
+  const storageKey = "first-light-solar-progress-v1";
+  const planets = new Map([
+    ["genesis", { name: "Genesis", description: "A quiet green world. [Planet interaction will be added later.]" }],
+    ["technos", { name: "Technos", description: "A world of blue circuits and quiet light. [Planet interaction will be added later.]" }],
+    ["forge-prime", { name: "Forge Prime", description: "A copper-red world with a warm horizon. [Planet interaction will be added later.]" }],
+    ["beacon", { name: "Beacon", description: "A small golden world above the dark. [Planet interaction will be added later.]" }]
+  ]);
+  const savedProgress = {
+    visited: [],
+    started: false,
+    phase: "ship",
+    planet: null,
+    x: 50,
+    y: 50
+  };
+  let storageAvailable = true;
+  let storageMessage = "";
+  let phase = "start";
+  let currentPlanet = null;
+  let playerX = 50;
+  let playerY = 50;
+  let fullLight = false;
+  let phaseBeforeFullLight = "start";
+  let flightTimer = 0;
+  let trailTimer = 0;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const flightDuration = reducedMotion ? 0 : 920;
+
+  const closeUpId = `astronaut-${astronautId++}`;
+  const playerId = `astronaut-${astronautId++}`;
+  astronaut.innerHTML = astronautIllustration(playerId);
+  const closeUp = astronautIllustration(closeUpId).replace(
+    'viewBox="0 0 360 560"',
+    'viewBox="90 35 180 245"'
+  );
+
+  const showStorageIssue = () => {
+    storageAvailable = false;
+    storageMessage = " Progress is available for this visit, but browser storage is unavailable.";
+  };
+
+  try {
+    const stored = window.localStorage.getItem(storageKey);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (parsed && typeof parsed === "object") {
+        savedProgress.visited = Array.isArray(parsed.visited)
+          ? [...new Set(parsed.visited.filter((planet) => planets.has(planet)))]
+          : [];
+        savedProgress.started = parsed.started === true;
+        savedProgress.phase = ["ship", "docked", "astronaut"].includes(parsed.phase)
+          ? parsed.phase
+          : "ship";
+        savedProgress.planet = planets.has(parsed.planet) ? parsed.planet : null;
+        savedProgress.x = Number.isFinite(parsed.x) ? Math.min(95, Math.max(5, parsed.x)) : 50;
+        savedProgress.y = Number.isFinite(parsed.y) ? Math.min(84, Math.max(12, parsed.y)) : 50;
+      }
+    }
+  } catch {
+    showStorageIssue();
+  }
+
+  const announce = (message) => {
+    liveMessage.textContent = message;
+  };
+
+  const updateProgress = () => {
+    const count = savedProgress.visited.length;
+    progressStatus.textContent = `${count} of 4 worlds visited.${storageMessage}`;
+    resumeButton.hidden = !savedProgress.started;
+    resetButton.disabled = !savedProgress.started && count === 0;
+
+    planetStops.forEach((stop) => {
+      const key = stop.dataset.planet;
+      const planet = planets.get(key);
+      const visited = savedProgress.visited.includes(key);
+      stop.classList.toggle("is-visited", visited);
+      stop.querySelector(".planet-visit-state").textContent = visited ? "VISITED" : "NOT VISITED";
+      stop.setAttribute(
+        "aria-label",
+        `${planet.name}, ${visited ? "visited" : "not visited"}. ${
+          phase === "ship" ? "Select to fly there." : "Travel is unavailable in this mode."
+        }`
+      );
+      stop.disabled = phase !== "ship";
+    });
+
+    const walking = phase === "astronaut";
+    touchMoveButtons.forEach((button) => {
+      button.disabled = !walking;
+    });
+    touchInteractButton.disabled = !walking;
+    touchReturnButton.disabled = !["astronaut", "docked"].includes(phase);
+    solarStage.dataset.phase = phase;
+    solarStage.classList.toggle("is-full-light", fullLight);
+    solarStage.classList.toggle("is-thrusting", walking);
+    astronaut.style.left = `${playerX}%`;
+    astronaut.style.top = `${playerY}%`;
+    if (phase === "ship" || phase === "start") {
+      ship.style.left = "50%";
+      ship.style.top = "50%";
+    }
+  };
+
+  const saveProgress = () => {
+    savedProgress.started = phase !== "start" || savedProgress.started;
+    savedProgress.phase = ["ship", "docked", "astronaut"].includes(phase) ? phase : savedProgress.phase;
+    savedProgress.planet = currentPlanet;
+    savedProgress.x = playerX;
+    savedProgress.y = playerY;
+
+    if (storageAvailable) {
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(savedProgress));
+      } catch {
+        showStorageIssue();
+      }
+    }
+    updateProgress();
+  };
+
+  const focusPanelAction = (selector) => {
+    window.requestAnimationFrame(() => {
+      const action = gamePanel.querySelector(selector);
+      if (action) action.focus();
+    });
+  };
+
+  const showPanel = (markup, focusSelector) => {
+    gamePanelContent.innerHTML = markup;
+    gamePanel.hidden = false;
+    if (focusSelector) focusPanelAction(focusSelector);
+  };
+
+  const hidePanel = () => {
+    const shouldRestoreFocus = gamePanel.contains(document.activeElement);
+    gamePanel.hidden = true;
+    if (shouldRestoreFocus) solarStage.focus();
+  };
+
+  const startPanelMarkup = () => `
+    <p class="game-panel-kicker">MISSION CONTROL</p>
+    <h3 id="game-panel-title">A quiet system.</h3>
+    <p>The star is dark. Wake the ship when you are ready to explore.</p>
+    <div class="game-panel-actions">
+      <button class="game-panel-primary" type="button" data-game-action="start">Wake the ship</button>
+      ${savedProgress.started ? '<button class="game-panel-secondary" type="button" data-game-action="resume">Resume journey</button>' : ""}
+      <button class="game-panel-secondary" type="button" data-game-action="skip">Skip to full light</button>
+    </div>`;
+
+  const showStartPanel = () => {
+    showPanel(startPanelMarkup());
+  };
+
+  const showDockPanel = (focus) => {
+    const planet = planets.get(currentPlanet);
+    showPanel(`
+      <p class="game-panel-kicker">DOCKING COMPLETE</p>
+      <h3 id="game-panel-title">${planet.name}</h3>
+      <p>${planet.description}</p>
+      <div class="game-panel-actions">
+        <button class="game-panel-primary" type="button" data-game-action="release">Release astronaut</button>
+        <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
+      </div>`, focus ? '[data-game-action="release"]' : undefined);
+  };
+
+  const showPlanetPanel = (focus) => {
+    const planet = planets.get(currentPlanet);
+    showPanel(`
+      <p class="game-panel-kicker">PLANET / INTERACTION</p>
+      <h3 id="game-panel-title">${planet.name}</h3>
+      <div class="game-panel-portrait" aria-hidden="true">${closeUp}</div>
+      <p>${planet.description}</p>
+      <p class="game-placeholder-copy">[Temporary planet interaction panel. More content will be added later.]</p>
+      <div class="game-panel-actions">
+        <button class="game-panel-primary" type="button" data-game-action="close-panel">Continue exploring</button>
+        <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
+      </div>`, focus ? '[data-game-action="close-panel"]' : undefined);
+  };
+
+  const renderFullLightPanel = () => {
+    showPanel(`
+      <p class="game-panel-kicker">FIRST LIGHT / OPEN SYSTEM</p>
+      <h3 id="game-panel-title">All destinations revealed.</h3>
+      <p>Every world is visible. This view does not add to your visited count.</p>
+      <div class="game-panel-actions">
+        <button class="game-panel-primary" type="button" data-game-action="read-bio">Read biography</button>
+        ${savedProgress.started ? '<button class="game-panel-secondary" type="button" data-game-action="resume">Resume journey</button>' : '<button class="game-panel-secondary" type="button" data-game-action="start">Wake the ship</button>'}
+        <button class="game-panel-secondary" type="button" data-game-action="return-journey">Return to this view</button>
+      </div>`);
+  };
+
+  const scrollToBiography = () => {
+    if (!biography) return;
+    const targetY = biography.getBoundingClientRect().top + window.scrollY;
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#biography`);
+    const scrollBehavior = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = "auto";
+    window.scrollTo(0, targetY);
+    window.requestAnimationFrame(() => {
+      document.documentElement.style.scrollBehavior = scrollBehavior;
+    });
+  };
+
+  const skipToFullLight = (scroll) => {
+    if (flightTimer) {
+      window.clearTimeout(flightTimer);
+      flightTimer = 0;
+    }
+    if (phase === "flight") {
+      currentPlanet = null;
+      phase = "ship";
+      ship.style.left = "50%";
+      ship.style.top = "50%";
+    }
+    phaseBeforeFullLight = phase === "full-light" ? phaseBeforeFullLight : phase;
+    fullLight = true;
+    phase = "full-light";
+    updateProgress();
+    renderFullLightPanel();
+    announce("All four destinations are revealed. Your visited progress is unchanged.");
+    if (scroll) window.requestAnimationFrame(scrollToBiography);
+  };
+
+  const beginGame = () => {
+    fullLight = false;
+    phase = "ship";
+    currentPlanet = null;
+    const query = new URLSearchParams(window.location.search);
+    query.delete("start");
+    query.delete("fullLight");
+    const search = query.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${search ? `?${search}` : ""}#game`);
+    savedProgress.started = true;
+    updateProgress();
+    saveProgress();
+    hidePanel();
+    announce("Ship ready. Choose any planet to fly there.");
+  };
+
+  const resumeGame = () => {
+    fullLight = false;
+    if (!savedProgress.started) {
+      beginGame();
+      return;
+    }
+    currentPlanet = savedProgress.planet;
+    playerX = savedProgress.x;
+    playerY = savedProgress.y;
+    phase = savedProgress.phase;
+    if (phase === "astronaut" && currentPlanet) {
+      updateProgress();
+      showPlanetPanel(true);
+      announce(`Resumed on ${planets.get(currentPlanet).name}.`);
+    } else if (phase === "docked" && currentPlanet) {
+      updateProgress();
+      showDockPanel(true);
+      announce(`Resumed at ${planets.get(currentPlanet).name}.`);
+    } else {
+      phase = "ship";
+      currentPlanet = null;
+      updateProgress();
+      hidePanel();
+      announce("Journey resumed aboard the ship.");
+    }
+  };
+
+  const travelTo = (stop) => {
+    if (phase !== "ship") return;
+    const key = stop.dataset.planet;
+    const planet = planets.get(key);
+    if (!planet) return;
+    currentPlanet = key;
+    phase = "flight";
+    updateProgress();
+    const stageRect = solarStage.getBoundingClientRect();
+    const stopRect = stop.getBoundingClientRect();
+    const x = ((stopRect.left + stopRect.width / 2 - stageRect.left) / stageRect.width) * 100;
+    const y = ((stopRect.top + stopRect.height / 2 - stageRect.top) / stageRect.height) * 100;
+    ship.style.left = `${x}%`;
+    ship.style.top = `${y}%`;
+    showPanel(`
+      <p class="game-panel-kicker">IN TRANSIT</p>
+      <h3 id="game-panel-title">Flying to ${planet.name}</h3>
+      <p>Approaching destination.</p>`);
+    announce(`Flying to ${planet.name}.`);
+    flightTimer = window.setTimeout(() => {
+      flightTimer = 0;
+      if (phase !== "flight") return;
+      phase = "docked";
+      if (!savedProgress.visited.includes(key)) savedProgress.visited.push(key);
+      saveProgress();
+      showDockPanel(true);
+      announce(`Docked at ${planet.name}. Visited ${savedProgress.visited.length} of 4 worlds.`);
+    }, flightDuration);
+  };
+
+  const releaseAstronaut = () => {
+    if (phase !== "docked" || !currentPlanet) return;
+    const stop = planetStops.find((planet) => planet.dataset.planet === currentPlanet);
+    if (stop) {
+      const stageRect = solarStage.getBoundingClientRect();
+      const stopRect = stop.getBoundingClientRect();
+      playerX = Math.min(94, ((stopRect.left + stopRect.width / 2 - stageRect.left) / stageRect.width) * 100 + 6);
+      playerY = Math.min(82, ((stopRect.top + stopRect.height / 2 - stageRect.top) / stageRect.height) * 100 + 9);
+    }
+    phase = "astronaut";
+    updateProgress();
+    saveProgress();
+    showPlanetPanel(true);
+    announce(`Astronaut released on ${planets.get(currentPlanet).name}. Use arrow keys or W A S D to move.`);
+  };
+
+  const returnToShip = () => {
+    if (flightTimer) {
+      window.clearTimeout(flightTimer);
+      flightTimer = 0;
+    }
+    if (!["astronaut", "docked", "flight"].includes(phase)) return;
+    phase = "ship";
+    currentPlanet = null;
+    astronaut.classList.remove("is-moving");
+    updateProgress();
+    saveProgress();
+    hidePanel();
+    announce("Returned to the ship. Choose another destination.");
+  };
+
+  const moveAstronaut = (direction) => {
+    if (phase !== "astronaut") return;
+    const step = 2.8;
+    if (direction === "up") playerY = Math.max(12, playerY - step);
+    if (direction === "down") playerY = Math.min(82, playerY + step);
+    if (direction === "left") playerX = Math.max(5, playerX - step);
+    if (direction === "right") playerX = Math.min(95, playerX + step);
+    astronaut.style.left = `${playerX}%`;
+    astronaut.style.top = `${playerY}%`;
+    astronaut.classList.add("is-moving");
+    if (trailTimer) window.clearTimeout(trailTimer);
+    trailTimer = window.setTimeout(() => astronaut.classList.remove("is-moving"), 320);
+    saveProgress();
+  };
+
+  const openPlanetInteraction = () => {
+    if (phase !== "astronaut" || !currentPlanet) return;
+    showPlanetPanel(true);
+    announce(`Planet interaction opened for ${planets.get(currentPlanet).name}.`);
+  };
+
+  const returnFromFullLight = () => {
+    fullLight = false;
+    phase = phaseBeforeFullLight;
+    if (phase === "full-light") phase = savedProgress.started ? "ship" : "start";
+    updateProgress();
+    if (phase === "start") showStartPanel();
+    else if (phase === "docked" && currentPlanet) showDockPanel(false);
+    else if (phase === "astronaut" && currentPlanet) showPlanetPanel(false);
+    else hidePanel();
+    announce("Returned to the solar system view.");
+  };
+
+  const resetProgress = () => {
+    if (flightTimer) window.clearTimeout(flightTimer);
+    flightTimer = 0;
+    savedProgress.visited = [];
+    savedProgress.started = false;
+    savedProgress.phase = "ship";
+    savedProgress.planet = null;
+    savedProgress.x = 50;
+    savedProgress.y = 50;
+    phase = "start";
+    currentPlanet = null;
+    playerX = 50;
+    playerY = 50;
+    fullLight = false;
+    ship.style.left = "50%";
+    ship.style.top = "50%";
+    if (storageAvailable) {
+      try {
+        window.localStorage.removeItem(storageKey);
+      } catch {
+        showStorageIssue();
+      }
+    }
+    updateProgress();
+    showStartPanel();
+    announce("Progress reset. No worlds are marked as visited.");
+  };
+
+  const handleAction = (action) => {
+    if (action === "start") beginGame();
+    if (action === "resume") resumeGame();
+    if (action === "reset") resetProgress();
+    if (action === "skip") skipToFullLight(true);
+    if (action === "release") releaseAstronaut();
+    if (action === "interact") openPlanetInteraction();
+    if (action === "return-ship") returnToShip();
+    if (action === "close-panel") hidePanel();
+    if (action === "read-bio") scrollToBiography();
+    if (action === "return-journey") returnFromFullLight();
+  };
+
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest("[data-game-action]");
+    if (button) handleAction(button.dataset.gameAction);
+  });
+  planetStops.forEach((stop) => stop.addEventListener("click", () => travelTo(stop)));
+  touchMoveButtons.forEach((button) => {
+    button.addEventListener("click", () => moveAstronaut(button.dataset.move));
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      if (phase === "full-light") returnFromFullLight();
+      else if (["astronaut", "docked", "flight"].includes(phase)) returnToShip();
+      return;
+    }
+    if (phase !== "astronaut" || event.altKey || event.ctrlKey || event.metaKey) return;
+    const key = event.key.toLowerCase();
+    const directions = {
+      arrowup: "up", w: "up",
+      arrowdown: "down", s: "down",
+      arrowleft: "left", a: "left",
+      arrowright: "right", d: "right"
+    };
+    if (directions[key]) {
+      event.preventDefault();
+      moveAstronaut(directions[key]);
+    } else if (key === "e" || key === "enter") {
+      event.preventDefault();
+      openPlanetInteraction();
+    }
+  });
+
+  updateProgress();
+  if (new URLSearchParams(window.location.search).get("fullLight") === "1") {
+    skipToFullLight(true);
+  } else if (new URLSearchParams(window.location.search).get("start") === "1") {
+    beginGame();
+  } else {
+    showStartPanel();
+    if (savedProgress.started) announce("Saved journey available. Choose Resume journey or start from the ship.");
+  }
+}

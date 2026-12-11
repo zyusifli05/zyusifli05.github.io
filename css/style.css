@@ -548,3 +548,165 @@ a:focus-visible, button:focus-visible { outline: 2px solid #e3b18d; outline-offs
   .archive-details { grid-template-columns: 1fr; }
   .archive-links { grid-column: auto; }
 }
+
+.solar-system-section { border-top: 1px solid rgba(203, 160, 127, .29); background: #080b18; }
+.solar-system-heading { display: flex; align-items: end; justify-content: space-between; gap: 32px; margin-bottom: 27px; }
+.solar-system-heading h2 { margin: 12px 0 7px; color: var(--white); font-size: clamp(2.4rem, 5vw, 4rem); letter-spacing: -.07em; line-height: 1; }
+.solar-system-heading > div > p:last-child { max-width: 560px; margin: 0; color: #b6c0d0; font-size: .92rem; }
+.solar-system-note { max-width: 260px; margin: 0 0 3px; color: #8997ae; font: .58rem/1.8 var(--mono); letter-spacing: .06em; text-align: right; }
+.game-utility-bar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 13px; }
+.game-utility-bar > p { margin: 0; color: #e6d8c6; font: .68rem var(--mono); letter-spacing: .06em; }
+.game-utility-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.game-utility-button, .game-touch-actions button {
+  min-height: 37px;
+  padding: 0 12px;
+  border: 1px solid rgba(195, 211, 243, .23);
+  background: rgba(15, 23, 39, .9);
+  color: #dce3ee;
+  font: .63rem var(--mono);
+  letter-spacing: .035em;
+  cursor: pointer;
+}
+.game-utility-button:hover:not(:disabled), .game-touch-actions button:hover:not(:disabled) { border-color: #e1ad7f; color: #ffe2c5; }
+.game-utility-button:disabled, .game-touch-actions button:disabled { opacity: .44; cursor: not-allowed; }
+.game-skip-button { border-color: rgba(224, 173, 127, .55); color: #f0c39b; }
+.solar-stage {
+  position: relative;
+  min-height: 550px;
+  height: clamp(550px, 58vw, 700px);
+  overflow: hidden;
+  border: 1px solid rgba(164, 184, 219, .18);
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(32, 40, 61, .44), transparent 40%),
+    radial-gradient(ellipse at 18% 82%, rgba(76, 43, 62, .18), transparent 42%),
+    linear-gradient(140deg, #080c18, #0c1222 58%, #080b16);
+  isolation: isolate;
+}
+.solar-stage::before, .solar-stage::after { position: absolute; z-index: -1; inset: 14px; border: 1px solid rgba(195, 211, 243, .07); content: ""; pointer-events: none; }
+.solar-stage::after { inset: auto 28px 28px; height: 1px; border: 0; background: linear-gradient(90deg, transparent, rgba(210, 154, 112, .23), transparent); }
+.solar-stage-stars { position: absolute; z-index: -1; inset: 0; opacity: .68; background-image: radial-gradient(1px 1px at 10% 12%, #f6f0e2 99%, transparent), radial-gradient(1px 1px at 20% 77%, #91a1c5 99%, transparent), radial-gradient(1.5px 1.5px at 37% 29%, #fff 99%, transparent), radial-gradient(1px 1px at 63% 14%, #e8d4b8 99%, transparent), radial-gradient(1px 1px at 88% 42%, #d2dcee 99%, transparent), radial-gradient(1px 1px at 73% 87%, #fff 99%, transparent), radial-gradient(1px 1px at 7% 60%, #c1cde0 99%, transparent); background-size: 390px 290px; }
+.solar-orbits { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.solar-orbits > ellipse { fill: none; stroke: rgba(159, 177, 214, .18); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.solar-orbits > ellipse:nth-child(even) { stroke: rgba(208, 158, 121, .16); stroke-dasharray: 2 7; }
+.solar-orbits .sun-rim { fill: none; stroke: #e7ad6a; stroke-width: 1.3; filter: drop-shadow(0 0 5px rgba(255, 190, 107, .8)); vector-effect: non-scaling-stroke; }
+.solar-orbits .sun-glint { fill: none; stroke: rgba(255, 204, 139, .53); stroke-width: 1; stroke-linecap: round; }
+.sun-halo-disc { opacity: .72; filter: blur(2px); }
+.planet-map { position: absolute; z-index: 2; inset: 0; }
+.planet-stop {
+  position: absolute;
+  display: grid;
+  min-width: 92px;
+  justify-items: center;
+  gap: 5px;
+  padding: 8px 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #f0eadf;
+  font-family: var(--sans);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition: opacity .25s ease, border-color .2s ease, background .2s ease, filter .25s ease;
+}
+.planet-stop:hover:not(:disabled), .planet-stop:focus-visible { border-color: rgba(238, 193, 148, .48); background: rgba(12, 17, 29, .75); }
+.planet-stop:disabled { opacity: .68; cursor: default; }
+.planet-genesis { top: 34%; left: 17%; }
+.planet-technos { top: 16%; left: 38%; }
+.planet-forge { top: 30%; left: 77%; }
+.planet-beacon { top: 66%; left: 84%; }
+.planet-sphere { position: relative; display: block; width: 65px; aspect-ratio: 1; overflow: hidden; border: 1px solid rgba(231, 220, 207, .58); border-radius: 50%; box-shadow: inset -11px -9px 16px rgba(3, 5, 10, .55), 0 0 20px rgba(123, 147, 195, .08); transition: box-shadow .25s ease, transform .2s ease; }
+.planet-stop:hover:not(:disabled) .planet-sphere { transform: scale(1.08); }
+.planet-sphere::before, .planet-sphere::after, .planet-sphere i { position: absolute; display: block; content: ""; }
+.planet-sphere::before { inset: 0; border-radius: inherit; background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .43), transparent 33%); }
+.planet-sphere::after { top: 20%; left: 51%; width: 44%; height: 10%; border-radius: 50%; background: rgba(12, 22, 38, .32); transform: rotate(-24deg); }
+.planet-genesis .planet-sphere { background: radial-gradient(circle at 32% 28%, #aad0bd, #487d78 44%, #1b3852 76%); }
+.planet-genesis .planet-sphere i { top: 48%; left: 14%; width: 68%; height: 21%; border-radius: 50%; background: rgba(151, 185, 133, .78); transform: rotate(28deg); }
+.planet-technos .planet-sphere { width: 56px; background: radial-gradient(circle at 35% 25%, #b4c9f0, #696eae 44%, #292d58 78%); }
+.planet-technos .planet-sphere i { top: 38%; left: 0; width: 100%; height: 2px; background: rgba(204, 220, 255, .75); box-shadow: 0 11px 0 rgba(204, 220, 255, .4); }
+.planet-forge .planet-sphere { width: 76px; background: radial-gradient(circle at 30% 23%, #f6c58e, #bb634e 42%, #542b3e 78%); }
+.planet-forge .planet-sphere i { top: 47%; left: 4%; width: 90%; height: 18%; border-top: 2px solid rgba(255, 203, 139, .72); border-radius: 50%; transform: rotate(-24deg); }
+.planet-beacon .planet-sphere { width: 52px; border-color: #f2d5a5; background: radial-gradient(circle at 35% 27%, #fff4d8, #e1b976 45%, #8d5b55 78%); box-shadow: 0 0 17px rgba(242, 195, 120, .25), inset -8px -8px 14px rgba(44, 31, 39, .34); }
+.planet-beacon .planet-sphere i { inset: -10px; border: 1px solid rgba(239, 203, 145, .48); border-radius: 50%; }
+.planet-label { color: #f1ebdf; font-size: .72rem; font-weight: 800; text-shadow: 0 2px 6px #05070d; white-space: nowrap; }
+.planet-visit-state { color: #8390a7; font: .48rem var(--mono); letter-spacing: .08em; }
+.planet-stop.is-visited { filter: drop-shadow(0 0 12px rgba(255, 195, 120, .18)); }
+.planet-stop.is-visited .planet-sphere { box-shadow: 0 0 22px rgba(255, 195, 120, .55), inset -11px -9px 16px rgba(3, 5, 10, .4); }
+.planet-stop.is-visited .planet-visit-state { color: #f0c18c; }
+.solar-stage.is-full-light .planet-stop .planet-sphere { box-shadow: 0 0 24px rgba(255, 199, 130, .66), inset -11px -9px 16px rgba(3, 5, 10, .4); }
+.solar-stage.is-full-light .planet-stop .planet-visit-state { color: #f0c18c; }
+.game-ship { position: absolute; z-index: 4; top: 50%; left: 50%; width: 62px; overflow: visible; filter: drop-shadow(0 0 8px rgba(255, 191, 120, .32)); transform: translate(-50%, -50%); transition: left .9s cubic-bezier(.2, .75, .22, 1), top .9s cubic-bezier(.2, .75, .22, 1), opacity .2s ease; }
+.ship-flame { transform-origin: 10px 45px; }
+.solar-stage[data-phase="ship"] .ship-flame, .solar-stage[data-phase="flight"] .ship-flame { animation: ship-flame .4s ease-in-out infinite alternate; }
+.solar-stage[data-phase="start"] .game-ship { opacity: .28; }
+.solar-stage[data-phase="astronaut"] .game-ship { opacity: .22; }
+.solar-stage[data-phase="full-light"] .game-ship { opacity: .24; }
+.game-astronaut { position: absolute; z-index: 5; top: 50%; left: 50%; display: none; width: 90px; height: 140px; pointer-events: none; transform: translate(-50%, -50%); transition: left .12s linear, top .12s linear; }
+.game-astronaut .astronaut-svg { filter: drop-shadow(0 7px 12px rgba(0, 0, 0, .45)); }
+.solar-stage[data-phase="astronaut"] .game-astronaut { display: block; }
+.solar-stage[data-phase="astronaut"] .game-astronaut.is-moving::after { position: absolute; z-index: -1; top: 68%; left: 20%; width: 60%; height: 66px; border-radius: 50%; background: linear-gradient(180deg, rgba(255, 196, 113, .62), rgba(226, 109, 81, .25) 48%, transparent); content: ""; filter: blur(8px); transform: translateY(28px); animation: jetpack-trail .5s ease-out infinite alternate; }
+.game-panel { position: absolute; z-index: 7; top: 22px; right: 22px; width: min(340px, calc(100% - 44px)); max-height: calc(100% - 150px); overflow-y: auto; border: 1px solid rgba(214, 188, 160, .42); background: rgba(9, 14, 25, .82); color: #eee8dd; box-shadow: 0 14px 40px rgba(0, 0, 0, .37); backdrop-filter: blur(15px); }
+.game-panel[hidden] { display: none; }
+.game-panel-content { padding: 19px 21px 20px; }
+.game-panel-kicker { margin: 0 0 6px; color: #d7a47f; font: .55rem var(--mono); letter-spacing: .15em; }
+.game-panel h3 { margin: 0 0 7px; color: #fff3e1; font-size: 1.25rem; letter-spacing: -.035em; }
+.game-panel-content > p:not(.game-panel-kicker) { margin: 0; color: #c3ccda; font-size: .78rem; line-height: 1.55; }
+.game-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.game-panel-actions button { min-height: 38px; padding: 0 12px; border: 1px solid rgba(224, 173, 127, .62); background: #d8a278; color: #191822; font: 700 .68rem var(--sans); cursor: pointer; }
+.game-panel-actions button:hover { background: #f1bd91; }
+.game-panel-actions .game-panel-secondary { border-color: rgba(195, 211, 243, .28); background: rgba(22, 30, 47, .92); color: #e6e9ef; }
+.game-panel-actions .game-panel-secondary:hover { border-color: #e1ad7f; }
+.game-panel-portrait { float: right; width: 76px; height: 105px; margin: 0 0 8px 14px; overflow: hidden; border: 1px solid rgba(220, 171, 130, .45); background: radial-gradient(ellipse at 50% 45%, #39465f, #131b2b); }
+.game-panel-portrait .astronaut-svg { width: 100%; height: 100%; }
+.game-live-message { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+.game-controls { display: flex; align-items: start; justify-content: space-between; gap: 20px; padding-top: 16px; }
+.keyboard-hint { max-width: 610px; margin: 0; color: #a4afc1; font-size: .72rem; line-height: 1.8; }
+kbd { display: inline-block; min-width: 21px; margin: 0 1px; padding: 1px 5px; border: 1px solid rgba(195, 211, 243, .2); background: #101729; color: #e7c29f; font: .62rem var(--mono); text-align: center; }
+.touch-controls { display: flex; flex: 0 0 auto; align-items: center; gap: 13px; }
+.direction-pad { display: grid; grid-template: repeat(2, 35px) / repeat(3, 35px); gap: 3px; }
+.direction-pad button { border: 1px solid rgba(195, 211, 243, .25); background: rgba(15, 23, 39, .82); color: #e6d6c3; font-size: 1rem; touch-action: manipulation; cursor: pointer; }
+.direction-pad button:nth-child(1) { grid-column: 2; }
+.direction-pad button:nth-child(2) { grid-column: 1; grid-row: 2; }
+.direction-pad button:nth-child(3) { grid-column: 2; grid-row: 2; }
+.direction-pad button:nth-child(4) { grid-column: 3; grid-row: 2; }
+.direction-pad button:disabled { opacity: .35; cursor: not-allowed; }
+.game-touch-actions { display: grid; gap: 6px; }
+.game-touch-actions button { min-height: 33px; white-space: nowrap; touch-action: manipulation; }
+.game-skip-button:focus-visible, .game-panel-actions button:focus-visible, .direction-pad button:focus-visible { outline-color: #ffd39e; }
+@keyframes ship-flame { from { opacity: .45; transform: scaleX(.8); } to { opacity: 1; transform: scaleX(1.25); } }
+@keyframes jetpack-trail { from { opacity: .55; transform: translateY(19px) scale(.8); } to { opacity: 1; transform: translateY(34px) scale(1.15); } }
+@media (max-width: 800px) {
+  .solar-system-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .solar-system-note { max-width: none; text-align: left; }
+  .game-controls { flex-direction: column; }
+  .keyboard-hint { max-width: none; }
+}
+@media (max-width: 560px) {
+  .solar-system-section { padding-right: 14px; padding-left: 14px; }
+  .solar-system-heading { padding-right: 7px; padding-left: 7px; }
+  .game-utility-bar { align-items: flex-start; flex-direction: column; gap: 10px; padding: 0 5px; }
+  .game-utility-actions { justify-content: flex-start; }
+  .game-utility-button { min-height: 36px; padding: 0 9px; font-size: .58rem; }
+  .solar-stage { min-height: 700px; height: 700px; }
+  .solar-stage::before { inset: 8px; }
+  .planet-stop { min-width: 78px; padding: 6px 4px; }
+  .planet-genesis { top: 35%; left: 15%; }
+  .planet-technos { top: 16%; left: 47%; }
+  .planet-forge { top: 36%; left: 83%; }
+  .planet-beacon { top: 65%; left: 79%; }
+  .planet-label { font-size: .63rem; }
+  .planet-visit-state { font-size: .42rem; }
+  .planet-genesis .planet-sphere { width: 55px; }
+  .planet-technos .planet-sphere, .planet-beacon .planet-sphere { width: 47px; }
+  .planet-forge .planet-sphere { width: 64px; }
+  .game-ship { width: 53px; }
+  .game-astronaut { width: 76px; height: 119px; }
+  .game-panel { top: 13px; right: 13px; width: min(270px, calc(100% - 26px)); max-height: 42%; }
+  .game-panel-content { padding: 14px 15px 15px; }
+  .game-panel h3 { font-size: 1.08rem; }
+  .game-panel-content > p:not(.game-panel-kicker) { font-size: .72rem; }
+  .game-controls { padding-right: 3px; padding-left: 3px; }
+  .touch-controls { width: 100%; justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-ship, .planet-stop, .game-astronaut { transition-duration: .01ms !important; }
+  .ship-flame, .game-astronaut.is-moving::after { animation: none !important; }
+}

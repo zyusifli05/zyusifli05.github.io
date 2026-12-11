@@ -31,7 +31,115 @@
     <section class="page-heading" aria-labelledby="about-title">
       <p class="eyebrow"><span class="status-dot"></span> ABOUT · SITE 1101</p>
       <h1 id="about-title">About<br><span>me.</span></h1>
-      <p class="page-intro">A little about the person behind this portfolio.</p>
+      <p class="page-intro">Explore a small solar system, then read the biography below. The game is optional.</p>
+    </section>
+
+    <section class="solar-system-section section-wrap" id="game" aria-labelledby="solar-system-title">
+      <div class="solar-system-heading">
+        <div>
+          <p class="section-index">01 <span>/</span> INTERACTIVE SOLAR SYSTEM</p>
+          <h2 id="solar-system-title">First Light</h2>
+          <p>Visit four worlds in any order. Fly a ship, dock, and release the astronaut to explore.</p>
+        </div>
+        <p class="solar-system-note">No sound · No personal data · Progress stays on this device when storage is available</p>
+      </div>
+
+      <div class="game-utility-bar" aria-label="Game progress and options">
+        <p id="game-progress-status" role="status" aria-live="polite">0 of 4 worlds visited.</p>
+        <div class="game-utility-actions">
+          <button class="game-utility-button" type="button" data-game-action="resume" hidden>Resume journey</button>
+          <button class="game-utility-button" type="button" data-game-action="reset" disabled>Reset progress</button>
+          <button class="game-utility-button game-skip-button" type="button" data-game-action="skip">Skip to full light</button>
+        </div>
+      </div>
+
+      <div class="solar-stage" id="solar-stage" data-phase="start" role="group" aria-label="Interactive solar system" aria-describedby="keyboard-hint" tabindex="0">
+        <div class="solar-stage-stars" aria-hidden="true"></div>
+        <svg class="solar-orbits" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <radialGradient id="sun-core-gradient">
+              <stop offset="0" stop-color="#16131a" />
+              <stop offset=".82" stop-color="#05070c" />
+              <stop offset="1" stop-color="#020308" />
+            </radialGradient>
+            <radialGradient id="sun-rim-gradient">
+              <stop offset=".9" stop-color="#d89a57" stop-opacity="0" />
+              <stop offset=".98" stop-color="#f0b565" stop-opacity=".6" />
+              <stop offset="1" stop-color="#ffe2a8" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="500" cy="300" rx="135" ry="74" />
+          <ellipse cx="500" cy="300" rx="235" ry="132" />
+          <ellipse cx="500" cy="300" rx="365" ry="204" />
+          <ellipse cx="500" cy="300" rx="475" ry="274" />
+          <circle class="sun-halo-disc" cx="500" cy="300" r="60" fill="url(#sun-rim-gradient)" />
+          <circle cx="500" cy="300" r="55" fill="url(#sun-core-gradient)" />
+          <circle class="sun-rim" cx="500" cy="300" r="55" />
+          <path class="sun-glint" d="M500 223v-13m0 180v-13m77-77h13m-180 0h13" />
+        </svg>
+
+        <nav class="planet-map" aria-label="Destinations">
+          <button class="planet-stop planet-genesis" type="button" data-planet="genesis" aria-label="Genesis, not visited. Start the game to travel." disabled>
+            <span class="planet-sphere" aria-hidden="true"><i></i></span>
+            <span class="planet-label">Genesis</span>
+            <span class="planet-visit-state">NOT VISITED</span>
+          </button>
+          <button class="planet-stop planet-technos" type="button" data-planet="technos" aria-label="Technos, not visited. Start the game to travel." disabled>
+            <span class="planet-sphere" aria-hidden="true"><i></i></span>
+            <span class="planet-label">Technos</span>
+            <span class="planet-visit-state">NOT VISITED</span>
+          </button>
+          <button class="planet-stop planet-forge" type="button" data-planet="forge-prime" aria-label="Forge Prime, not visited. Start the game to travel." disabled>
+            <span class="planet-sphere" aria-hidden="true"><i></i></span>
+            <span class="planet-label">Forge Prime</span>
+            <span class="planet-visit-state">NOT VISITED</span>
+          </button>
+          <button class="planet-stop planet-beacon" type="button" data-planet="beacon" aria-label="Beacon, not visited. Start the game to travel." disabled>
+            <span class="planet-sphere" aria-hidden="true"><i></i></span>
+            <span class="planet-label">Beacon</span>
+            <span class="planet-visit-state">NOT VISITED</span>
+          </button>
+        </nav>
+
+        <svg class="game-ship" viewBox="0 0 120 80" role="img" aria-label="Your spacecraft">
+          <path d="M9 43 41 32 88 8l17 4-20 27 23 14-9 10-39-10-28 15-9-5 14-19-28 5z" fill="#eee7da" stroke="#283249" stroke-width="3" stroke-linejoin="round" />
+          <path d="m44 39 34-9-16 13 24 11-31-7-21 12 10-18z" fill="#66738b" />
+          <path d="m10 43 32-11-8 9-24 5z" fill="#c68e62" />
+          <circle cx="55" cy="39" r="4" fill="#91d9e7" />
+          <path class="ship-flame" d="m10 43-9 1 9 4z" fill="#ffc16d" />
+        </svg>
+        <div class="game-astronaut" id="game-astronaut" aria-hidden="true"></div>
+
+        <section class="game-panel" id="game-panel" role="region" aria-labelledby="game-panel-title" aria-live="polite">
+          <div class="game-panel-content" id="game-panel-content">
+            <p class="game-panel-kicker">MISSION CONTROL</p>
+            <h3 id="game-panel-title">A quiet system.</h3>
+            <p>The star is dark. Wake the ship when you are ready to explore.</p>
+            <div class="game-panel-actions">
+              <button class="game-panel-primary" type="button" data-game-action="start">Wake the ship</button>
+              <button class="game-panel-secondary" type="button" data-game-action="skip">Skip to full light</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="game-live-message" id="game-live-message" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="game-controls">
+        <p class="keyboard-hint" id="keyboard-hint">Choose a planet to fly. On a world, move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys. Press <kbd>E</kbd> to interact and <kbd>Esc</kbd> to return to the ship.</p>
+        <div class="touch-controls" role="group" aria-label="Astronaut touch controls">
+          <div class="direction-pad" role="group" aria-label="Move astronaut">
+            <button type="button" data-move="up" aria-label="Move up" disabled>↑</button>
+            <button type="button" data-move="left" aria-label="Move left" disabled>←</button>
+            <button type="button" data-move="down" aria-label="Move down" disabled>↓</button>
+            <button type="button" data-move="right" aria-label="Move right" disabled>→</button>
+          </div>
+          <div class="game-touch-actions">
+            <button type="button" data-game-action="interact" disabled>Interact</button>
+            <button type="button" data-game-action="return-ship" disabled>Return to ship</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="about-feature section-wrap" id="mission" aria-labelledby="bio-title">
