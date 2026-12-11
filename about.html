@@ -108,6 +108,21 @@
           <circle cx="55" cy="39" r="4" fill="#91d9e7" />
           <path class="ship-flame" d="m10 43-9 1 9 4z" fill="#ffc16d" />
         </svg>
+        <div class="genesis-asteroid-field" id="genesis-asteroid-field" aria-hidden="true" hidden></div>
+        <div class="genesis-landing-scene" id="genesis-landing-scene" aria-hidden="true" hidden>
+          <div class="genesis-landing-planet">
+            <div class="genesis-landing-marker">
+              <span>POST 01</span>
+              <strong>GENESIS</strong>
+            </div>
+          </div>
+          <p class="genesis-landing-caption" id="genesis-landing-caption">LANDING ON GENESIS</p>
+        </div>
+        <div class="genesis-run-hud" id="genesis-run-hud" aria-label="Genesis asteroid run status" hidden>
+          <p>ASTEROID RUN <span id="genesis-run-time" role="timer" aria-live="off">20 s</span></p>
+          <p id="genesis-run-hull">Hull 3 / 3</p>
+          <p class="genesis-run-instruction">MOVE TO DODGE</p>
+        </div>
         <div class="game-astronaut" id="game-astronaut" aria-hidden="true"></div>
 
         <section class="game-panel" id="game-panel" role="region" aria-labelledby="game-panel-title" aria-live="polite">
@@ -123,6 +138,41 @@
         </section>
 
         <div class="game-live-message" id="game-live-message" role="status" aria-live="polite"></div>
+        <dialog class="genesis-post-dialog" id="genesis-post-dialog" aria-modal="true" aria-labelledby="genesis-post-title">
+          <div class="genesis-post-screen">
+            <header class="genesis-post-topbar">
+              <p>FIRST LIGHT <span>/</span> GENESIS FIELD POST</p>
+              <button id="genesis-post-close" type="button" data-game-action="close-genesis-post" aria-label="Close Genesis post">×</button>
+            </header>
+            <div class="genesis-post-dialog-content" id="genesis-post-dialog-content"></div>
+            <p class="genesis-post-footnote">GENESIS · FIELD NOTES 01</p>
+          </div>
+        </dialog>
+        <template id="genesis-post-template">
+          <article class="genesis-post">
+            <p class="game-panel-kicker">GENESIS / PLANET POST</p>
+            <h3 id="genesis-post-title">First light on Genesis</h3>
+            <section>
+              <h4>My bio</h4>
+              <!-- EDIT HERE: Write a short bio for the Genesis post. -->
+              <p>[My bio]</p>
+            </section>
+            <section>
+              <h4>My background</h4>
+              <!-- EDIT HERE: Describe your background for the Genesis post. -->
+              <p>[My background]</p>
+            </section>
+            <section>
+              <h4>What I do</h4>
+              <!-- EDIT HERE: Describe what you do for the Genesis post. -->
+              <p>[What I do]</p>
+            </section>
+            <div class="game-panel-actions">
+              <button class="game-panel-primary" type="button" data-game-action="close-genesis-post">Continue exploring</button>
+              <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
+            </div>
+          </article>
+        </template>
       </div>
 
       <div class="game-controls">

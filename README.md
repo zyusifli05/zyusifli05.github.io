@@ -22,6 +22,12 @@ On `about.html`, choose **Wake the ship**, then select a planet to fly and dock.
 
 Visit planets in any order; each counts once. When browser storage is available, **Resume journey** restores your progress and **Reset progress** clears it. If storage is blocked, play continues for the current visit and the page displays a notice. **Skip to full light** reveals every destination without changing your visited progress. The biography remains ordinary readable page content below the game and does not require playing.
 
+### Genesis asteroid run
+
+After docking at Genesis, choose **Enter asteroid field**. Asteroids fall close to the astronaut's current lane, with a small spread and drift to keep dodging possible. They arrive about every 0.7 seconds (every 1.05 seconds with reduced motion enabled). Use the arrow keys, **W/A/S/D**, or touch controls to evade them. The flight lasts 20 seconds; the astronaut has three hull points, and a collision uses one. If the hull runs out, retry the flight. The **Interact** control pauses the run. After 20 seconds, a landing animation plays, then the editable Genesis post opens full-screen. Reduced-motion mode also slows asteroid movement and shortens the landing animation.
+
+The Genesis post has editable **My bio**, **My background**, and **What I do** slots in the `genesis-post-template` in `about.html`. Replace the bracketed placeholders there; this post is also available again after landing.
+
 ## Personalize
 
 Search the project for `EDIT HERE` to find the content to replace. Replace bracketed placeholders in the biography and each Mission Archive entry with your own writing and media. Each project has its own fields for description, role, challenges, result, reflection, skills, credits, cover photo and caption, two additional photos and captions, two video slots with captions, and optional links. The portrait setting in `js/main.js` is intentionally empty. When ready, place a portrait in `assets/images/` and set `PORTRAIT_SRC` to its path (for example, `assets/images/profile.jpg`). The astronaut visor uses an upright, cropped copy of that image; its crop can be adjusted at the marked SVG image dimensions in the same file. The Home page also shows the same image as an ordinary profile portrait.

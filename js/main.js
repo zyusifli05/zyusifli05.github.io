@@ -184,7 +184,17 @@ if (solarStage) {
   const resumeButton = document.querySelector('[data-game-action="resume"]');
   const resetButton = document.querySelector('[data-game-action="reset"]');
   const biography = document.querySelector("#biography");
+  const genesisField = document.querySelector("#genesis-asteroid-field");
+  const genesisLandingScene = document.querySelector("#genesis-landing-scene");
+  const genesisLandingCaption = document.querySelector("#genesis-landing-caption");
+  const genesisRunHud = document.querySelector("#genesis-run-hud");
+  const genesisRunTime = document.querySelector("#genesis-run-time");
+  const genesisRunHull = document.querySelector("#genesis-run-hull");
+  const genesisPostTemplate = document.querySelector("#genesis-post-template");
+  const genesisPostDialog = document.querySelector("#genesis-post-dialog");
+  const genesisPostDialogContent = document.querySelector("#genesis-post-dialog-content");
   const storageKey = "first-light-solar-progress-v1";
+  const genesisRunDuration = 20000;
   const planets = new Map([
     ["genesis", { name: "Genesis", description: "A quiet green world. [Planet interaction will be added later.]" }],
     ["technos", { name: "Technos", description: "A world of blue circuits and quiet light. [Planet interaction will be added later.]" }],
@@ -197,7 +207,8 @@ if (solarStage) {
     phase: "ship",
     planet: null,
     x: 50,
-    y: 50
+    y: 50,
+    genesisLanded: false
   };
   let storageAvailable = true;
   let storageMessage = "";
@@ -209,7 +220,21 @@ if (solarStage) {
   let phaseBeforeFullLight = "start";
   let flightTimer = 0;
   let trailTimer = 0;
+  let genesisRunActive = false;
+  let genesisRunPaused = false;
+  let genesisLandingActive = false;
+  let genesisLandingTimer = 0;
+  let genesisEntryTimer = 0;
+  let genesisRunElapsed = 0;
+  let genesisLastFrame = 0;
+  let genesisNextAsteroid = 0.55;
+  let genesisHull = 3;
+  let genesisInvulnerableUntil = 0;
+  let genesisFrameId = 0;
+  let genesisDisplayedSeconds = -1;
+  let genesisAsteroids = [];
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const genesisLandingDuration = reducedMotion ? 700 : 2500;
   const flightDuration = reducedMotion ? 0 : 920;
 
   const closeUpId = `astronaut-${astronautId++}`;
@@ -240,6 +265,7 @@ if (solarStage) {
         savedProgress.planet = planets.has(parsed.planet) ? parsed.planet : null;
         savedProgress.x = Number.isFinite(parsed.x) ? Math.min(95, Math.max(5, parsed.x)) : 50;
         savedProgress.y = Number.isFinite(parsed.y) ? Math.min(84, Math.max(12, parsed.y)) : 50;
+        savedProgress.genesisLanded = parsed.genesisLanded === true;
       }
     }
   } catch {
@@ -271,13 +297,16 @@ if (solarStage) {
       stop.disabled = phase !== "ship";
     });
 
-    const walking = phase === "astronaut";
+    const walking = phase === "astronaut" && !genesisRunPaused;
     touchMoveButtons.forEach((button) => {
       button.disabled = !walking;
     });
     touchInteractButton.disabled = !walking;
     touchReturnButton.disabled = !["astronaut", "docked"].includes(phase);
     solarStage.dataset.phase = phase;
+    solarStage.dataset.encounter = genesisLandingActive
+      ? "genesis-landing"
+      : genesisRunActive || genesisRunPaused ? "genesis-field" : "none";
     solarStage.classList.toggle("is-full-light", fullLight);
     solarStage.classList.toggle("is-thrusting", walking);
     astronaut.style.left = `${playerX}%`;
@@ -340,12 +369,16 @@ if (solarStage) {
 
   const showDockPanel = (focus) => {
     const planet = planets.get(currentPlanet);
+    const arrivalPrompt = currentPlanet === "genesis"
+      ? "Fly through the asteroid field for about 20 seconds to land and read the Genesis post."
+      : planet.description;
+    const releaseLabel = currentPlanet === "genesis" ? "Enter asteroid field" : "Release astronaut";
     showPanel(`
       <p class="game-panel-kicker">DOCKING COMPLETE</p>
       <h3 id="game-panel-title">${planet.name}</h3>
-      <p>${planet.description}</p>
+      <p>${arrivalPrompt}</p>
       <div class="game-panel-actions">
-        <button class="game-panel-primary" type="button" data-game-action="release">Release astronaut</button>
+        <button class="game-panel-primary" type="button" data-game-action="release">${releaseLabel}</button>
         <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
       </div>`, focus ? '[data-game-action="release"]' : undefined);
   };
@@ -362,6 +395,246 @@ if (solarStage) {
         <button class="game-panel-primary" type="button" data-game-action="close-panel">Continue exploring</button>
         <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
       </div>`, focus ? '[data-game-action="close-panel"]' : undefined);
+  };
+
+  const clearGenesisAsteroids = () => {
+    genesisAsteroids.forEach((asteroid) => asteroid.element.remove());
+    genesisAsteroids = [];
+    genesisField.replaceChildren();
+  };
+
+  const stopGenesisRun = () => {
+    genesisRunActive = false;
+    genesisRunPaused = false;
+    if (genesisFrameId) window.cancelAnimationFrame(genesisFrameId);
+    genesisFrameId = 0;
+    genesisLastFrame = 0;
+    clearGenesisAsteroids();
+    genesisField.hidden = true;
+    genesisRunHud.hidden = true;
+    astronaut.classList.remove("is-hit");
+    updateProgress();
+  };
+
+  const stopGenesisLanding = () => {
+    if (genesisLandingTimer) window.clearTimeout(genesisLandingTimer);
+    if (genesisEntryTimer) window.clearTimeout(genesisEntryTimer);
+    genesisLandingTimer = 0;
+    genesisEntryTimer = 0;
+    genesisLandingActive = false;
+    genesisLandingScene.hidden = true;
+    genesisLandingScene.classList.remove("is-landed", "is-entering");
+    genesisLandingCaption.textContent = "LANDING ON GENESIS";
+    astronaut.classList.remove("is-landing", "is-entering-post");
+    updateProgress();
+  };
+
+  const updateGenesisRunHud = () => {
+    const remaining = Math.max(0, Math.ceil((genesisRunDuration - genesisRunElapsed) / 1000));
+    if (remaining !== genesisDisplayedSeconds) {
+      genesisDisplayedSeconds = remaining;
+      genesisRunTime.textContent = `${remaining} s`;
+    }
+    genesisRunHull.textContent = `Hull ${genesisHull} / 3`;
+  };
+
+  const showGenesisPost = (focus) => {
+    hidePanel();
+    genesisPostDialogContent.innerHTML = genesisPostTemplate.innerHTML;
+    if (!genesisPostDialog.open) genesisPostDialog.showModal();
+    if (focus) {
+      window.requestAnimationFrame(() => genesisPostDialog.querySelector("#genesis-post-close").focus());
+    }
+  };
+
+  const showGenesisPausePanel = () => {
+    showPanel(`
+      <p class="game-panel-kicker">GENESIS / FLIGHT PAUSED</p>
+      <h3 id="game-panel-title">Take a breather.</h3>
+      <p>${Math.max(0, Math.ceil((genesisRunDuration - genesisRunElapsed) / 1000))} seconds remain in the asteroid field. Hull: ${genesisHull} of 3.</p>
+      <div class="game-panel-actions">
+        <button class="game-panel-primary" type="button" data-game-action="resume-genesis-run">Resume flight</button>
+        <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
+      </div>`, '[data-game-action="resume-genesis-run"]');
+  };
+
+  const showGenesisRetryPanel = () => {
+    showPanel(`
+      <p class="game-panel-kicker">GENESIS / FLIGHT INTERRUPTED</p>
+      <h3 id="game-panel-title">The ship took a hit.</h3>
+      <p>The asteroid field was too rough this time. Try again to reach the planet.</p>
+      <div class="game-panel-actions">
+        <button class="game-panel-primary" type="button" data-game-action="retry-genesis-run">Retry flight</button>
+        <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
+      </div>`, '[data-game-action="retry-genesis-run"]');
+  };
+
+  const finishGenesisLanding = () => {
+    genesisLandingTimer = 0;
+    genesisEntryTimer = 0;
+    genesisLandingActive = false;
+    genesisLandingScene.hidden = true;
+    genesisLandingScene.classList.remove("is-landed", "is-entering");
+    astronaut.classList.remove("is-landing", "is-entering-post");
+    savedProgress.genesisLanded = true;
+    saveProgress();
+    showGenesisPost(true);
+    announce("Landed on Genesis and entered the planet post.");
+  };
+
+  const landOnGenesis = () => {
+    stopGenesisRun();
+    genesisLandingActive = true;
+    genesisLandingScene.hidden = false;
+    genesisLandingScene.classList.remove("is-landed", "is-entering");
+    genesisLandingCaption.textContent = "LANDING ON GENESIS";
+    astronaut.classList.remove("is-moving", "is-entering-post");
+    solarStage.dataset.encounter = "genesis-landing";
+    playerX = 50;
+    playerY = 70;
+    window.requestAnimationFrame(() => {
+      if (!genesisLandingActive) return;
+      genesisLandingScene.classList.add("is-landed");
+      astronaut.classList.add("is-landing");
+      astronaut.style.left = `${playerX}%`;
+      astronaut.style.top = `${playerY}%`;
+    });
+    const entryDelay = reducedMotion ? 250 : 1450;
+    genesisEntryTimer = window.setTimeout(() => {
+      if (!genesisLandingActive) return;
+      genesisLandingScene.classList.add("is-entering");
+      astronaut.classList.add("is-entering-post");
+      genesisLandingCaption.textContent = "ENTERING THE GENESIS POST";
+      announce("The astronaut has landed and is entering the Genesis post.");
+    }, entryDelay);
+    genesisLandingTimer = window.setTimeout(finishGenesisLanding, genesisLandingDuration);
+    announce("Asteroid run complete. The astronaut is landing on Genesis.");
+  };
+
+  const endGenesisRun = () => {
+    stopGenesisRun();
+    showGenesisRetryPanel();
+    announce("The ship took too many asteroid hits. Retry the Genesis flight.");
+  };
+
+  const spawnGenesisAsteroid = () => {
+    const radius = 15 + Math.random() * 12;
+    const targetX = Math.max(8, Math.min(92, playerX + (Math.random() - 0.5) * 12));
+    const element = document.createElement("span");
+    element.className = "genesis-asteroid";
+    element.style.left = `${targetX}%`;
+    element.style.top = "-7%";
+    element.style.width = `${radius * 2}px`;
+    element.style.setProperty("--asteroid-rotation", `${Math.round(Math.random() * 360)}deg`);
+    genesisField.append(element);
+    genesisAsteroids.push({
+      element,
+      x: targetX,
+      y: -7,
+      radius,
+      speed: reducedMotion ? 26 : 36 + Math.random() * 20,
+      drift: (Math.random() - 0.5) * 2
+    });
+  };
+
+  const genesisRunFrame = (timestamp) => {
+    if (!genesisRunActive) return;
+    const delta = genesisLastFrame ? Math.min((timestamp - genesisLastFrame) / 1000, 0.05) : 0;
+    genesisLastFrame = timestamp;
+
+    if (!document.hidden) {
+      genesisRunElapsed += delta * 1000;
+      if (genesisRunElapsed >= genesisNextAsteroid * 1000) {
+        spawnGenesisAsteroid();
+        genesisNextAsteroid += reducedMotion ? 1.05 : 0.7;
+      }
+
+      const bounds = solarStage.getBoundingClientRect();
+      const astronautX = playerX / 100 * bounds.width;
+      const astronautY = playerY / 100 * bounds.height;
+      const hitRadius = Math.min(bounds.width * 0.036, 30);
+      genesisAsteroids = genesisAsteroids.filter((asteroid) => {
+        asteroid.y += asteroid.speed * delta;
+        asteroid.x += asteroid.drift * delta;
+        asteroid.element.style.left = `${asteroid.x}%`;
+        asteroid.element.style.top = `${asteroid.y}%`;
+        if (asteroid.y > 108 || asteroid.x < -8 || asteroid.x > 108) {
+          asteroid.element.remove();
+          return false;
+        }
+
+        const asteroidX = asteroid.x / 100 * bounds.width;
+        const asteroidY = asteroid.y / 100 * bounds.height;
+        const radius = asteroid.radius + hitRadius;
+        if (genesisRunElapsed >= genesisInvulnerableUntil
+          && Math.hypot(asteroidX - astronautX, asteroidY - astronautY) < radius) {
+          asteroid.element.remove();
+          genesisHull -= 1;
+          genesisInvulnerableUntil = genesisRunElapsed + 1300;
+          astronaut.classList.add("is-hit");
+          window.setTimeout(() => astronaut.classList.remove("is-hit"), 320);
+          updateGenesisRunHud();
+          announce(`Asteroid hit. Hull ${genesisHull} of 3.`);
+          if (genesisHull <= 0) {
+            endGenesisRun();
+            return false;
+          }
+          return false;
+        }
+        return true;
+      });
+
+      if (!genesisRunActive) return;
+      updateGenesisRunHud();
+      if (genesisRunElapsed >= genesisRunDuration) {
+        landOnGenesis();
+        return;
+      }
+    }
+
+    genesisFrameId = window.requestAnimationFrame(genesisRunFrame);
+  };
+
+  const resumeGenesisRun = () => {
+    if (currentPlanet !== "genesis" || savedProgress.genesisLanded) return;
+    genesisRunActive = true;
+    genesisRunPaused = false;
+    genesisField.hidden = false;
+    genesisRunHud.hidden = false;
+    genesisLastFrame = 0;
+    solarStage.dataset.encounter = "genesis-field";
+    updateProgress();
+    hidePanel();
+    announce("Genesis flight resumed. Move to dodge the falling asteroids.");
+    genesisFrameId = window.requestAnimationFrame(genesisRunFrame);
+  };
+
+  const startGenesisRun = () => {
+    if (currentPlanet !== "genesis" || savedProgress.genesisLanded) return;
+    stopGenesisRun();
+    genesisRunElapsed = 0;
+    genesisNextAsteroid = 0.55;
+    genesisHull = 3;
+    genesisInvulnerableUntil = 0;
+    genesisDisplayedSeconds = -1;
+    playerX = 50;
+    playerY = 72;
+    updateGenesisRunHud();
+    resumeGenesisRun();
+    saveProgress();
+    announce("Genesis asteroid run started. Dodge asteroids with the arrow keys, W A S D, or touch controls; survive for 20 seconds to land.");
+  };
+
+  const pauseGenesisRun = () => {
+    if (!genesisRunActive) return;
+    genesisRunActive = false;
+    genesisRunPaused = true;
+    if (genesisFrameId) window.cancelAnimationFrame(genesisFrameId);
+    genesisFrameId = 0;
+    genesisLastFrame = 0;
+    updateProgress();
+    showGenesisPausePanel();
+    announce("Genesis flight paused.");
   };
 
   const renderFullLightPanel = () => {
@@ -389,6 +662,8 @@ if (solarStage) {
   };
 
   const skipToFullLight = (scroll) => {
+    if (genesisRunActive || genesisRunPaused) stopGenesisRun();
+    if (genesisLandingActive) stopGenesisLanding();
     if (flightTimer) {
       window.clearTimeout(flightTimer);
       flightTimer = 0;
@@ -436,8 +711,15 @@ if (solarStage) {
     phase = savedProgress.phase;
     if (phase === "astronaut" && currentPlanet) {
       updateProgress();
-      showPlanetPanel(true);
-      announce(`Resumed on ${planets.get(currentPlanet).name}.`);
+      if (currentPlanet === "genesis" && savedProgress.genesisLanded) {
+        showGenesisPost(true);
+        announce("Resumed on Genesis. The planet post is open.");
+      } else if (currentPlanet === "genesis") {
+        startGenesisRun();
+      } else {
+        showPlanetPanel(true);
+        announce(`Resumed on ${planets.get(currentPlanet).name}.`);
+      }
     } else if (phase === "docked" && currentPlanet) {
       updateProgress();
       showDockPanel(true);
@@ -493,6 +775,15 @@ if (solarStage) {
     phase = "astronaut";
     updateProgress();
     saveProgress();
+    if (currentPlanet === "genesis") {
+      if (savedProgress.genesisLanded) {
+        showGenesisPost(true);
+        announce("Landed on Genesis. The planet post is ready to read.");
+      } else {
+        startGenesisRun();
+      }
+      return;
+    }
     showPlanetPanel(true);
     announce(`Astronaut released on ${planets.get(currentPlanet).name}. Use arrow keys or W A S D to move.`);
   };
@@ -503,6 +794,9 @@ if (solarStage) {
       flightTimer = 0;
     }
     if (!["astronaut", "docked", "flight"].includes(phase)) return;
+    if (genesisPostDialog.open) genesisPostDialog.close();
+    stopGenesisLanding();
+    stopGenesisRun();
     phase = "ship";
     currentPlanet = null;
     astronaut.classList.remove("is-moving");
@@ -513,7 +807,7 @@ if (solarStage) {
   };
 
   const moveAstronaut = (direction) => {
-    if (phase !== "astronaut") return;
+    if (phase !== "astronaut" || genesisRunPaused) return;
     const step = 2.8;
     if (direction === "up") playerY = Math.max(12, playerY - step);
     if (direction === "down") playerY = Math.min(82, playerY + step);
@@ -529,9 +823,29 @@ if (solarStage) {
 
   const openPlanetInteraction = () => {
     if (phase !== "astronaut" || !currentPlanet) return;
+    if (currentPlanet === "genesis") {
+      if (savedProgress.genesisLanded) showGenesisPost(true);
+      else if (genesisRunActive) pauseGenesisRun();
+      else if (genesisRunPaused) showGenesisPausePanel();
+      else startGenesisRun();
+      return;
+    }
     showPlanetPanel(true);
     announce(`Planet interaction opened for ${planets.get(currentPlanet).name}.`);
   };
+
+  const closeGenesisPost = () => {
+    if (genesisPostDialog.open) genesisPostDialog.close();
+    solarStage.focus();
+    announce("Genesis post closed. Press E or Interact to read it again.");
+  };
+
+  genesisPostDialog.addEventListener("close", () => {
+    if (phase === "astronaut" && currentPlanet === "genesis" && savedProgress.genesisLanded) {
+      solarStage.focus();
+      announce("Genesis post closed. Press E or Interact to read it again.");
+    }
+  });
 
   const returnFromFullLight = () => {
     fullLight = false;
@@ -540,12 +854,25 @@ if (solarStage) {
     updateProgress();
     if (phase === "start") showStartPanel();
     else if (phase === "docked" && currentPlanet) showDockPanel(false);
-    else if (phase === "astronaut" && currentPlanet) showPlanetPanel(false);
+    else if (phase === "astronaut" && currentPlanet === "genesis") {
+      if (savedProgress.genesisLanded) showGenesisPost(false);
+      else showPanel(`
+        <p class="game-panel-kicker">GENESIS / READY FOR APPROACH</p>
+        <h3 id="game-panel-title">Back to the asteroid field.</h3>
+        <p>Survive the 20-second flight to land and reveal the Genesis post.</p>
+        <div class="game-panel-actions">
+          <button class="game-panel-primary" type="button" data-game-action="retry-genesis-run">Start asteroid run</button>
+          <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
+        </div>`);
+    } else if (phase === "astronaut" && currentPlanet) showPlanetPanel(false);
     else hidePanel();
     announce("Returned to the solar system view.");
   };
 
   const resetProgress = () => {
+    if (genesisPostDialog.open) genesisPostDialog.close();
+    stopGenesisLanding();
+    stopGenesisRun();
     if (flightTimer) window.clearTimeout(flightTimer);
     flightTimer = 0;
     savedProgress.visited = [];
@@ -554,6 +881,7 @@ if (solarStage) {
     savedProgress.planet = null;
     savedProgress.x = 50;
     savedProgress.y = 50;
+    savedProgress.genesisLanded = false;
     phase = "start";
     currentPlanet = null;
     playerX = 50;
@@ -579,8 +907,11 @@ if (solarStage) {
     if (action === "reset") resetProgress();
     if (action === "skip") skipToFullLight(true);
     if (action === "release") releaseAstronaut();
+    if (action === "resume-genesis-run") resumeGenesisRun();
+    if (action === "retry-genesis-run") startGenesisRun();
     if (action === "interact") openPlanetInteraction();
     if (action === "return-ship") returnToShip();
+    if (action === "close-genesis-post") closeGenesisPost();
     if (action === "close-panel") hidePanel();
     if (action === "read-bio") scrollToBiography();
     if (action === "return-journey") returnFromFullLight();
@@ -598,6 +929,11 @@ if (solarStage) {
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
+      if (genesisPostDialog.open) {
+        event.preventDefault();
+        closeGenesisPost();
+        return;
+      }
       if (phase === "full-light") returnFromFullLight();
       else if (["astronaut", "docked", "flight"].includes(phase)) returnToShip();
       return;
