@@ -191,16 +191,30 @@ if (solarStage) {
   const genesisRunTime = document.querySelector("#genesis-run-time");
   const genesisRunHull = document.querySelector("#genesis-run-hull");
   const genesisPostTemplate = document.querySelector("#genesis-post-template");
+  const technosPostTemplate = document.querySelector("#technos-post-template");
   const genesisPostDialog = document.querySelector("#genesis-post-dialog");
   const genesisPostDialogContent = document.querySelector("#genesis-post-dialog-content");
+  const technosPostScene = document.querySelector("#technos-post-scene");
+  const technosPostCaption = document.querySelector("#technos-post-caption");
+  const technosChallengeDialog = document.querySelector("#technos-challenge-dialog");
+  const technosConstellationSky = document.querySelector("#technos-constellation-sky");
+  const technosCurrentSkill = document.querySelector("#technos-current-skill");
+  const technosCurrentRoute = document.querySelector("#technos-current-route");
+  const technosChallengeStatus = document.querySelector("#technos-challenge-status");
+  const technosSkillProgress = document.querySelector("#technos-skill-progress");
   const storageKey = "first-light-solar-progress-v1";
   const genesisRunDuration = 20000;
   const planets = new Map([
-    ["genesis", { name: "Genesis", description: "A quiet green world. [Planet interaction will be added later.]" }],
-    ["technos", { name: "Technos", description: "A world of blue circuits and quiet light. [Planet interaction will be added later.]" }],
+    ["genesis", { name: "Genesis", description: "A quiet green world. Navigate the asteroid field to reveal its three-part story post." }],
+    ["technos", { name: "Technos", description: "A world of blue circuits and quiet light. Restore three skill constellations to activate its archive." }],
     ["forge-prime", { name: "Forge Prime", description: "A copper-red world with a warm horizon. [Planet interaction will be added later.]" }],
     ["beacon", { name: "Beacon", description: "A small golden world above the dark. [Planet interaction will be added later.]" }]
   ]);
+  const technosConstellations = [
+    { nodes: [{ x: 145, y: 145 }, { x: 305, y: 340 }, { x: 450, y: 155 }], order: [0, 1, 2, 0] },
+    { nodes: [{ x: 670, y: 105 }, { x: 855, y: 245 }, { x: 745, y: 420 }, { x: 555, y: 285 }], order: [0, 1, 2, 3, 0] },
+    { nodes: [{ x: 420, y: 90 }, { x: 530, y: 175 }, { x: 500, y: 315 }, { x: 365, y: 350 }, { x: 320, y: 205 }], order: [0, 2, 4, 1, 3, 0] }
+  ];
   const savedProgress = {
     visited: [],
     started: false,
@@ -208,7 +222,9 @@ if (solarStage) {
     planet: null,
     x: 50,
     y: 50,
-    genesisLanded: false
+    genesisLanded: false,
+    technosConstellations: [],
+    technosPostActivated: false
   };
   let storageAvailable = true;
   let storageMessage = "";
@@ -228,6 +244,16 @@ if (solarStage) {
   let genesisLandingActive = false;
   let genesisLandingTimer = 0;
   let genesisEntryTimer = 0;
+  let technosPostActive = false;
+  let technosChallengeShape = 0;
+  let technosConnectedStars = [];
+  let technosDragPointerId = null;
+  let technosDragFrom = null;
+  let technosPreviewLine = null;
+  let technosIgnoreClickUntil = 0;
+  let technosActivationTimer = 0;
+  let currentPostPlanet = null;
+  let currentPostScene = null;
   let genesisRunElapsed = 0;
   let genesisLastFrame = 0;
   let genesisNextAsteroid = 0.55;
@@ -273,6 +299,11 @@ if (solarStage) {
         savedProgress.x = Number.isFinite(parsed.x) ? Math.min(95, Math.max(5, parsed.x)) : 50;
         savedProgress.y = Number.isFinite(parsed.y) ? Math.min(84, Math.max(12, parsed.y)) : 50;
         savedProgress.genesisLanded = parsed.genesisLanded === true;
+        savedProgress.technosConstellations = Array.isArray(parsed.technosConstellations)
+          ? [...new Set(parsed.technosConstellations.filter((index) => Number.isInteger(index)
+            && index >= 0 && index < technosConstellations.length))]
+          : [];
+        savedProgress.technosPostActivated = parsed.technosPostActivated === true;
       }
     }
   } catch {
@@ -305,7 +336,8 @@ if (solarStage) {
     });
 
     const walking = phase === "astronaut" && !genesisRunPaused
-      && !genesisLandingActive && !genesisPostDialog.open;
+      && !genesisLandingActive && !technosPostActive
+      && !genesisPostDialog.open && !technosChallengeDialog.open;
     touchMoveButtons.forEach((button) => {
       button.disabled = !walking;
     });
@@ -314,6 +346,7 @@ if (solarStage) {
     solarStage.dataset.phase = phase;
     solarStage.dataset.encounter = genesisLandingActive
       ? "genesis-landing"
+      : technosPostActive ? "technos-landing"
       : genesisRunActive || genesisRunPaused ? "genesis-field" : "none";
     solarStage.classList.toggle("is-full-light", fullLight);
     solarStage.classList.toggle("is-thrusting", walking);
@@ -393,6 +426,10 @@ if (solarStage) {
 
   const showPlanetPanel = (focus) => {
     const planet = planets.get(currentPlanet);
+    if (currentPlanet === "technos") {
+      showTechnosArchivePanel(focus);
+      return;
+    }
     showPanel(`
       <p class="game-panel-kicker">PLANET / INTERACTION</p>
       <h3 id="game-panel-title">${planet.name}</h3>
@@ -403,6 +440,30 @@ if (solarStage) {
         <button class="game-panel-primary" type="button" data-game-action="close-panel">Continue exploring</button>
         <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
       </div>`, focus ? '[data-game-action="close-panel"]' : undefined);
+  };
+
+  const showTechnosArchivePanel = (focus) => {
+    const completeCount = savedProgress.technosConstellations.length;
+    const allConstellationsComplete = completeCount === technosConstellations.length;
+    const actionLabel = savedProgress.technosPostActivated
+      ? "Open skill archive"
+      : allConstellationsComplete ? "Activate skill archive" : "Restore the constellations";
+    const actionName = savedProgress.technosPostActivated
+      ? "open-technos-post"
+      : "start-technos-challenge";
+    const description = savedProgress.technosPostActivated
+      ? "The three skill constellations are restored. Reopen the Technos archive."
+      : allConstellationsComplete
+        ? "All three constellations are ready. Activate the skill archive."
+        : `The Technos skill archive is locked. Restore all three constellations to activate it. ${completeCount} of 3 restored.`;
+    showPanel(`
+      <p class="game-panel-kicker">TECHNOS / PLANET INTERACTION</p>
+      <h3 id="game-panel-title">The sealed skill archive</h3>
+      <p>${description}</p>
+      <div class="game-panel-actions">
+        <button class="game-panel-primary" type="button" data-game-action="${actionName}">${actionLabel}</button>
+        <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
+      </div>`, focus ? `[data-game-action="${actionName}"]` : undefined);
   };
 
   const clearGenesisAsteroids = () => {
@@ -424,16 +485,24 @@ if (solarStage) {
     updateProgress();
   };
 
-  const stopGenesisLanding = () => {
+  const stopPlanetPostActivation = () => {
     if (genesisLandingTimer) window.clearTimeout(genesisLandingTimer);
     if (genesisEntryTimer) window.clearTimeout(genesisEntryTimer);
+    if (technosActivationTimer) window.clearTimeout(technosActivationTimer);
     genesisLandingTimer = 0;
     genesisEntryTimer = 0;
+    technosActivationTimer = 0;
     genesisLandingActive = false;
-    genesisLandingScene.hidden = true;
-    genesisLandingScene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
+    technosPostActive = false;
+    [genesisLandingScene, technosPostScene].forEach((scene) => {
+      scene.hidden = true;
+      scene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
+    });
     genesisLandingCaption.textContent = "LANDING ON GENESIS";
+    technosPostCaption.textContent = "LANDING ON TECHNOS";
     astronaut.classList.remove("is-landing", "is-entering-post");
+    currentPostPlanet = null;
+    currentPostScene = null;
     genesisPostDialog.classList.remove("is-hologram", "is-projecting", "is-expanding", "is-screen-ready");
     const closeButton = genesisPostDialog.querySelector("#genesis-post-close");
     if (closeButton) closeButton.disabled = false;
@@ -449,10 +518,13 @@ if (solarStage) {
     genesisRunHull.textContent = `Hull ${genesisHull} / 3`;
   };
 
-  const showGenesisPost = (focus, hologram = false) => {
+  const showPlanetPost = (template, planetName, focus, hologram = false) => {
     hidePanel();
-    genesisPostDialogContent.innerHTML = genesisPostTemplate.innerHTML;
+    genesisPostDialogContent.innerHTML = template.innerHTML;
+    genesisPostDialog.querySelector("#planet-post-location").textContent = `${planetName.toUpperCase()} FIELD POST`;
+    genesisPostDialog.querySelector("#planet-post-footnote").textContent = `${planetName.toUpperCase()} · FIELD NOTES 01`;
     const closeButton = genesisPostDialog.querySelector("#genesis-post-close");
+    closeButton.setAttribute("aria-label", `Close ${planetName} post`);
     closeButton.disabled = false;
     if (!genesisPostDialog.open) {
       genesisPostDialog.classList.remove("is-hologram", "is-projecting", "is-expanding", "is-screen-ready");
@@ -468,6 +540,9 @@ if (solarStage) {
       window.requestAnimationFrame(() => genesisPostDialog.querySelector("#genesis-post-close").focus());
     }
   };
+
+  const showGenesisPost = (focus) => showPlanetPost(genesisPostTemplate, "Genesis", focus);
+  const showTechnosPost = (focus) => showPlanetPost(technosPostTemplate, "Technos", focus);
 
   const showGenesisPausePanel = () => {
     showPanel(`
@@ -491,82 +566,392 @@ if (solarStage) {
       </div>`, '[data-game-action="retry-genesis-run"]');
   };
 
-  const scheduleGenesisLanding = (callback, delay) => {
+  const schedulePostActivation = (callback, delay) => {
     if (genesisLandingTimer) window.clearTimeout(genesisLandingTimer);
     genesisLandingTimer = window.setTimeout(() => {
       genesisLandingTimer = 0;
-      if (genesisLandingActive) callback();
+      if (genesisLandingActive || technosPostActive) callback();
     }, delay);
   };
 
-  const finishGenesisLanding = () => {
+  const finishPostActivation = () => {
+    const planet = currentPostPlanet;
     const postIsOpen = genesisPostDialog.open;
     genesisLandingActive = false;
-    genesisLandingScene.hidden = true;
-    genesisLandingScene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
+    technosPostActive = false;
+    if (currentPostScene) {
+      currentPostScene.hidden = true;
+      currentPostScene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
+    }
     astronaut.classList.remove("is-landing", "is-entering-post");
     genesisPostDialog.classList.add("is-screen-ready");
     genesisPostDialog.classList.remove("is-hologram", "is-projecting", "is-expanding");
     const closeButton = genesisPostDialog.querySelector("#genesis-post-close");
     if (closeButton) closeButton.disabled = false;
-    savedProgress.genesisLanded = true;
+    if (planet === "genesis") savedProgress.genesisLanded = true;
+    if (planet === "technos") savedProgress.technosPostActivated = true;
+    currentPostPlanet = null;
+    currentPostScene = null;
     saveProgress();
     updateProgress();
     if (postIsOpen) {
       window.requestAnimationFrame(() => genesisPostDialog.querySelector("#genesis-post-close").focus());
     }
+    const planetName = planets.get(planet).name;
     announce(postIsOpen
-      ? "The Genesis post has expanded to full screen."
-      : "Genesis post activation is complete. Press E or Interact to read it.");
+      ? `The ${planetName} post has expanded to full screen.`
+      : `${planetName} post activation is complete. Press E or Interact to read it.`);
   };
 
-  const landOnGenesis = () => {
-    stopGenesisRun();
-    genesisLandingActive = true;
-    genesisLandingScene.hidden = false;
-    genesisLandingScene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
-    genesisLandingCaption.textContent = "LANDING ON GENESIS";
+  const startPostActivation = (planet) => {
+    const scene = planet === "genesis" ? genesisLandingScene : technosPostScene;
+    const caption = planet === "genesis" ? genesisLandingCaption : technosPostCaption;
+    const planetName = planets.get(planet).name;
+    const postTemplate = planet === "genesis" ? genesisPostTemplate : technosPostTemplate;
+    genesisLandingActive = planet === "genesis";
+    technosPostActive = planet === "technos";
+    currentPostPlanet = planet;
+    currentPostScene = scene;
+    scene.hidden = false;
+    scene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
+    caption.textContent = planet === "genesis" ? "LANDING ON GENESIS" : "CONSTELLATIONS ACCEPTED";
     astronaut.classList.remove("is-moving", "is-entering-post");
-    solarStage.dataset.encounter = "genesis-landing";
     playerX = 50;
     playerY = 80;
     updateProgress();
     window.requestAnimationFrame(() => {
-      if (!genesisLandingActive) return;
-      genesisLandingScene.classList.add("is-landed");
+      if (!genesisLandingActive && !technosPostActive) return;
+      scene.classList.add("is-landed");
       astronaut.classList.add("is-landing");
       astronaut.style.left = `${playerX}%`;
       astronaut.style.top = `${playerY}%`;
     });
     genesisEntryTimer = window.setTimeout(() => {
       genesisEntryTimer = 0;
-      if (!genesisLandingActive) return;
-      genesisLandingScene.classList.add("is-entering");
+      if (!genesisLandingActive && !technosPostActive) return;
+      scene.classList.add("is-entering");
       astronaut.classList.add("is-entering-post");
       playerY = 66;
       astronaut.style.top = `${playerY}%`;
-      genesisLandingCaption.textContent = "ACTIVATING GENESIS POST";
-      announce("The astronaut has landed and is activating the Genesis post.");
-      scheduleGenesisLanding(() => {
-        genesisLandingScene.classList.add("is-loading");
-        genesisLandingCaption.textContent = "LOADING PLANET POST";
-        announce("Loading information from the Genesis planet post.");
-        scheduleGenesisLanding(() => {
-          genesisLandingScene.classList.add("is-hologram");
-          genesisLandingCaption.textContent = "GENESIS POST HOLOGRAM";
-          showGenesisPost(false, true);
-          announce("The Genesis post hologram is active.");
-          scheduleGenesisLanding(() => {
+      caption.textContent = `ACTIVATING ${planetName.toUpperCase()} POST`;
+      announce(`The astronaut is activating the ${planetName} post.`);
+      schedulePostActivation(() => {
+        scene.classList.add("is-loading");
+        caption.textContent = `LOADING ${planetName.toUpperCase()} POST`;
+        announce(`Loading information from the ${planetName} planet post.`);
+        schedulePostActivation(() => {
+          scene.classList.add("is-hologram");
+          caption.textContent = `${planetName.toUpperCase()} POST HOLOGRAM`;
+          showPlanetPost(postTemplate, planetName, false, true);
+          announce(`The ${planetName} post hologram is active.`);
+          schedulePostActivation(() => {
             genesisPostDialog.classList.add("is-expanding");
-            genesisLandingScene.classList.add("is-expanding");
-            genesisLandingCaption.textContent = "EXPANDING FIELD NOTES";
-            announce("The Genesis post hologram is expanding to full screen.");
-            scheduleGenesisLanding(finishGenesisLanding, genesisPostExpandDuration);
+            scene.classList.add("is-expanding");
+            caption.textContent = "EXPANDING FIELD NOTES";
+            announce(`The ${planetName} post hologram is expanding to full screen.`);
+            schedulePostActivation(finishPostActivation, genesisPostExpandDuration);
           }, genesisPostHologramDuration);
         }, genesisPostLoadingDuration);
       }, genesisPostApproachDuration);
     }, genesisLandingEntryDelay);
-    announce("Asteroid run complete. The astronaut is landing on Genesis.");
+    announce(planet === "genesis"
+      ? "Asteroid run complete. The astronaut is landing on Genesis."
+      : "All skill constellations complete. The Technos post is activating.");
+  };
+
+  const landOnGenesis = () => {
+    stopGenesisRun();
+    startPostActivation("genesis");
+  };
+
+  const technosSkillName = (index) => {
+    const section = technosPostTemplate.content.querySelector(`[data-technos-skill="${index + 1}"] h4`);
+    return section ? section.textContent.trim() : `Skill ${index + 1}`;
+  };
+
+  const nextTechnosShapeIndex = () => technosConstellations.findIndex(
+    (_, index) => !savedProgress.technosConstellations.includes(index)
+  );
+
+  const appendTechnosLine = (parent, start, end, className) => {
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", `${start.x}`);
+    line.setAttribute("y1", `${start.y}`);
+    line.setAttribute("x2", `${end.x}`);
+    line.setAttribute("y2", `${end.y}`);
+    line.setAttribute("class", className);
+    parent.append(line);
+    return line;
+  };
+
+  const renderTechnosConstellation = () => {
+    const nextIndex = nextTechnosShapeIndex();
+    technosChallengeShape = nextIndex < 0 ? technosConstellations.length - 1 : nextIndex;
+    technosPreviewLine = null;
+    technosConstellationSky.replaceChildren();
+
+    technosConstellations.forEach((shape, shapeIndex) => {
+      const completed = savedProgress.technosConstellations.includes(shapeIndex);
+      const current = shapeIndex === technosChallengeShape && nextIndex >= 0;
+      const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      group.setAttribute("class", `technos-constellation${completed ? " is-complete" : current ? " is-current" : " is-dimmed"}`);
+      group.setAttribute("data-shape-index", `${shapeIndex}`);
+
+      shape.order.slice(1).forEach((endIndex, routeIndex) => {
+        const start = shape.nodes[shape.order[routeIndex]];
+        const end = shape.nodes[endIndex];
+        appendTechnosLine(group, start, end, `technos-guide-line${completed ? " is-complete" : ""}`);
+      });
+
+      if (current) {
+        technosConnectedStars.slice(1).forEach((endIndex, routeIndex) => {
+          appendTechnosLine(
+            group,
+            shape.nodes[technosConnectedStars[routeIndex]],
+            shape.nodes[endIndex],
+            "technos-connected-line"
+          );
+        });
+      }
+
+      shape.nodes.forEach((point, starIndex) => {
+        const star = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        const linked = completed || (current && technosConnectedStars.includes(starIndex));
+        star.setAttribute("class", `technos-star${linked ? " is-lit" : ""}`);
+        star.setAttribute("transform", `translate(${point.x} ${point.y})`);
+        star.setAttribute("data-star-index", `${starIndex}`);
+        star.setAttribute("data-shape-index", `${shapeIndex}`);
+        star.setAttribute("role", "button");
+        star.setAttribute("tabindex", current ? "0" : "-1");
+        star.setAttribute("aria-label", `${technosSkillName(shapeIndex)}, star ${starIndex + 1}`);
+
+        const glow = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        glow.setAttribute("class", "technos-star-glow");
+        glow.setAttribute("r", "24");
+        const center = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        center.setAttribute("class", "technos-star-center");
+        center.setAttribute("r", "15");
+        const glyph = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        glyph.setAttribute("class", "technos-star-glyph");
+        glyph.setAttribute("d", "M0-10 2.8-3.1 10-2.4 4.5 2.2 6.2 9.5 0 5.5-6.2 9.5-4.5 2.2-10-2.4-2.8-3.1Z");
+        const number = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        number.setAttribute("class", "technos-star-number");
+        number.setAttribute("y", "34");
+        number.textContent = `${starIndex + 1}`;
+        star.append(glow, center, glyph, number);
+        group.append(star);
+      });
+      technosConstellationSky.append(group);
+    });
+
+    if (technosConnectedStars.length > 0 && nextIndex >= 0) {
+      const activeShape = technosConstellations[technosChallengeShape];
+      const lastStar = activeShape.nodes[technosConnectedStars[technosConnectedStars.length - 1]];
+      technosPreviewLine = appendTechnosLine(technosConstellationSky, lastStar, lastStar, "technos-preview-line");
+    }
+
+    for (let index = 0; index < technosConstellations.length; index += 1) {
+      const row = technosSkillProgress.querySelector(`[data-technos-progress="${index}"]`);
+      const completed = savedProgress.technosConstellations.includes(index);
+      row.classList.toggle("is-complete", completed);
+      row.textContent = `${technosSkillName(index)} · ${completed ? "Constellation restored" : "Awaiting connection"}`;
+    }
+
+    if (nextIndex < 0) {
+      technosCurrentSkill.textContent = "ALL CONSTELLATIONS RESTORED";
+      technosCurrentRoute.textContent = "All three skill constellations are shining.";
+      return;
+    }
+    const shape = technosConstellations[technosChallengeShape];
+    technosCurrentSkill.textContent = `CONSTELLATION ${technosChallengeShape + 1} / ${technosConstellations.length} · ${technosSkillName(technosChallengeShape)}`;
+    technosCurrentRoute.textContent = `${technosSkillName(technosChallengeShape)} · Connect ${shape.order.map((star) => star + 1).join(" → ")}`;
+  };
+
+  const completeTechnosConstellation = () => {
+    const completedIndex = technosChallengeShape;
+    const skillName = technosSkillName(completedIndex);
+    if (!savedProgress.technosConstellations.includes(completedIndex)) {
+      savedProgress.technosConstellations.push(completedIndex);
+      saveProgress();
+    }
+    technosConnectedStars = [];
+    renderTechnosConstellation();
+
+    if (savedProgress.technosConstellations.length === technosConstellations.length) {
+      technosChallengeStatus.textContent = "All three constellations are restored. The skill archive is activating.";
+      announce("All skill constellations are complete. Activating the Technos post.");
+      technosActivationTimer = window.setTimeout(() => {
+        technosActivationTimer = 0;
+        if (technosChallengeDialog.open) closeTechnosChallenge();
+        startPostActivation("technos");
+      }, reducedMotion ? 100 : 850);
+      return;
+    }
+
+    technosChallengeStatus.textContent = `${skillName} restored. The next constellation is ready.`;
+    announce(`${skillName} constellation restored. Continue with the next skill.`);
+  };
+
+  const connectTechnosStar = (starIndex) => {
+    if (!technosChallengeDialog.open) return;
+    const shapeIndex = nextTechnosShapeIndex();
+    if (shapeIndex < 0) return;
+    technosChallengeShape = shapeIndex;
+    const shape = technosConstellations[shapeIndex];
+    const currentStar = technosConnectedStars[technosConnectedStars.length - 1];
+    const expectedStar = shape.order[technosConnectedStars.length];
+
+    if (technosConnectedStars.length === 0) {
+      if (starIndex !== shape.order[0]) {
+        technosChallengeStatus.textContent = "Start at star 1 to begin this constellation.";
+        return;
+      }
+      technosConnectedStars.push(starIndex);
+      renderTechnosConstellation();
+      technosChallengeStatus.textContent = `Star 1 linked. Continue to star ${shape.order[1] + 1}.`;
+      return;
+    }
+
+    if (starIndex === currentStar) return;
+    if (starIndex !== expectedStar) {
+      technosChallengeStatus.textContent = `Not that star. Connect to star ${expectedStar + 1} next.`;
+      return;
+    }
+
+    technosConnectedStars.push(starIndex);
+    if (technosConnectedStars.length === shape.order.length) {
+      completeTechnosConstellation();
+      return;
+    }
+    renderTechnosConstellation();
+    technosChallengeStatus.textContent = `Star ${starIndex + 1} connected. Continue to star ${shape.order[technosConnectedStars.length] + 1}.`;
+  };
+
+  const technosSvgPoint = (event) => {
+    const point = technosConstellationSky.createSVGPoint();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    return point.matrixTransform(technosConstellationSky.getScreenCTM().inverse());
+  };
+
+  const nearestTechnosStar = (event) => {
+    const point = technosSvgPoint(event);
+    const shape = technosConstellations[technosChallengeShape];
+    let nearestIndex = -1;
+    let nearestDistance = 42;
+    shape.nodes.forEach((star, index) => {
+      const distance = Math.hypot(point.x - star.x, point.y - star.y);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestIndex = index;
+      }
+    });
+    return nearestIndex;
+  };
+
+  const startTechnosStarDrag = (event) => {
+    if (event.button !== 0 || !event.isPrimary || !technosChallengeDialog.open) return;
+    const star = event.target.closest("[data-star-index]");
+    if (!star || Number(star.dataset.shapeIndex) !== nextTechnosShapeIndex()) return;
+    const starIndex = Number(star.dataset.starIndex);
+    if (technosConnectedStars.length === 0) connectTechnosStar(starIndex);
+    if (technosConnectedStars[technosConnectedStars.length - 1] !== starIndex) return;
+
+    technosDragPointerId = event.pointerId;
+    technosDragFrom = starIndex;
+    technosConstellationSky.setPointerCapture(event.pointerId);
+    const point = technosConstellations[technosChallengeShape].nodes[starIndex];
+    if (!technosPreviewLine) {
+      technosPreviewLine = appendTechnosLine(technosConstellationSky, point, point, "technos-preview-line");
+    } else {
+      technosPreviewLine.setAttribute("x1", `${point.x}`);
+      technosPreviewLine.setAttribute("y1", `${point.y}`);
+      technosPreviewLine.setAttribute("x2", `${point.x}`);
+      technosPreviewLine.setAttribute("y2", `${point.y}`);
+    }
+    event.preventDefault();
+  };
+
+  const moveTechnosStarDrag = (event) => {
+    if (event.pointerId !== technosDragPointerId || !technosPreviewLine) return;
+    const point = technosSvgPoint(event);
+    technosPreviewLine.setAttribute("x2", `${point.x}`);
+    technosPreviewLine.setAttribute("y2", `${point.y}`);
+    event.preventDefault();
+  };
+
+  const finishTechnosStarDrag = (event) => {
+    if (event.pointerId !== technosDragPointerId) return;
+    const from = technosDragFrom;
+    const target = event.type === "pointerup" ? nearestTechnosStar(event) : -1;
+    if (technosPreviewLine) technosPreviewLine.remove();
+    technosPreviewLine = null;
+    technosDragPointerId = null;
+    technosDragFrom = null;
+    if (target >= 0 && target !== from) {
+      technosIgnoreClickUntil = performance.now() + 500;
+      connectTechnosStar(target);
+    }
+    if (event.cancelable) event.preventDefault();
+  };
+
+  const activateTechnosStar = (event) => {
+    if (performance.now() < technosIgnoreClickUntil) return;
+    const star = event.target.closest("[data-star-index]");
+    if (!star) return;
+    if (Number(star.dataset.shapeIndex) !== nextTechnosShapeIndex()) return;
+    connectTechnosStar(Number(star.dataset.starIndex));
+  };
+
+  const openTechnosChallenge = () => {
+    if (savedProgress.technosPostActivated) {
+      showTechnosPost(true);
+      return;
+    }
+    if (nextTechnosShapeIndex() < 0) {
+      startPostActivation("technos");
+      return;
+    }
+    renderTechnosConstellation();
+    hidePanel();
+    if (!technosChallengeDialog.open) technosChallengeDialog.showModal();
+    const shape = technosConstellations[technosChallengeShape];
+    const focusStarIndex = technosConnectedStars.length
+      ? technosConnectedStars[technosConnectedStars.length - 1]
+      : shape.order[0];
+    technosChallengeStatus.textContent = technosConnectedStars.length
+      ? `Continue at star ${shape.order[technosConnectedStars.length] + 1}.`
+      : "Begin at star 1.";
+    const nextStar = technosConstellationSky.querySelector(
+      `.technos-constellation.is-current .technos-star[data-star-index="${focusStarIndex}"]`
+    );
+    if (nextStar) window.requestAnimationFrame(() => nextStar.focus());
+    updateProgress();
+    announce("Technos skill constellation challenge opened. Connect each numbered star path to unlock the post.");
+  };
+
+  const closeTechnosChallenge = () => {
+    if (!technosChallengeDialog.open) return;
+    if (technosPreviewLine) technosPreviewLine.remove();
+    technosPreviewLine = null;
+    technosDragPointerId = null;
+    technosDragFrom = null;
+    technosChallengeDialog.close();
+    updateProgress();
+    solarStage.focus();
+    announce("Constellation challenge paused. Your completed skills are saved.");
+  };
+
+  const retryTechnosShape = () => {
+    if (technosPreviewLine) technosPreviewLine.remove();
+    technosPreviewLine = null;
+    technosDragPointerId = null;
+    technosDragFrom = null;
+    technosConnectedStars = [];
+    technosChallengeStatus.textContent = "Current constellation reset. Begin at star 1.";
+    renderTechnosConstellation();
+    const firstStar = technosConstellationSky.querySelector(".technos-constellation.is-current .technos-star");
+    if (firstStar) firstStar.focus();
   };
 
   const endGenesisRun = () => {
@@ -721,7 +1106,10 @@ if (solarStage) {
 
   const skipToFullLight = (scroll) => {
     if (genesisRunActive || genesisRunPaused) stopGenesisRun();
-    if (genesisLandingActive) stopGenesisLanding();
+    if (genesisLandingActive || technosPostActive) stopPlanetPostActivation();
+    if (technosActivationTimer) window.clearTimeout(technosActivationTimer);
+    technosActivationTimer = 0;
+    if (technosChallengeDialog.open) closeTechnosChallenge();
     if (flightTimer) {
       window.clearTimeout(flightTimer);
       flightTimer = 0;
@@ -774,6 +1162,9 @@ if (solarStage) {
         announce("Resumed on Genesis. The planet post is open.");
       } else if (currentPlanet === "genesis") {
         startGenesisRun();
+      } else if (currentPlanet === "technos" && savedProgress.technosPostActivated) {
+        showTechnosPost(true);
+        announce("Resumed on Technos. The skill archive is open.");
       } else {
         showPlanetPanel(true);
         announce(`Resumed on ${planets.get(currentPlanet).name}.`);
@@ -842,6 +1233,11 @@ if (solarStage) {
       }
       return;
     }
+    if (currentPlanet === "technos" && savedProgress.technosPostActivated) {
+      showTechnosPost(true);
+      announce("Landed on Technos. The skill archive is ready to read.");
+      return;
+    }
     showPlanetPanel(true);
     announce(`Astronaut released on ${planets.get(currentPlanet).name}. Use arrow keys or W A S D to move.`);
   };
@@ -853,7 +1249,8 @@ if (solarStage) {
     }
     if (!["astronaut", "docked", "flight"].includes(phase)) return;
     if (genesisPostDialog.open) genesisPostDialog.close();
-    stopGenesisLanding();
+    if (technosChallengeDialog.open) closeTechnosChallenge();
+    stopPlanetPostActivation();
     stopGenesisRun();
     phase = "ship";
     currentPlanet = null;
@@ -865,7 +1262,8 @@ if (solarStage) {
   };
 
   const moveAstronaut = (direction) => {
-    if (phase !== "astronaut" || genesisRunPaused || genesisLandingActive || genesisPostDialog.open) return;
+    if (phase !== "astronaut" || genesisRunPaused || genesisLandingActive || technosPostActive
+      || genesisPostDialog.open || technosChallengeDialog.open) return;
     const step = 2.8;
     if (direction === "up") playerY = Math.max(12, playerY - step);
     if (direction === "down") playerY = Math.min(82, playerY + step);
@@ -881,7 +1279,8 @@ if (solarStage) {
 
   const startAstronautDrag = (event) => {
     if (event.button !== 0 || !event.isPrimary || phase !== "astronaut"
-      || genesisRunPaused || genesisLandingActive || genesisPostDialog.open) return;
+      || genesisRunPaused || genesisLandingActive || technosPostActive
+      || genesisPostDialog.open || technosChallengeDialog.open) return;
 
     const astronautBounds = astronaut.getBoundingClientRect();
     astronautDragPointerId = event.pointerId;
@@ -895,7 +1294,8 @@ if (solarStage) {
 
   const moveAstronautByPointer = (event) => {
     if (event.pointerId !== astronautDragPointerId || phase !== "astronaut"
-      || genesisRunPaused || genesisLandingActive || genesisPostDialog.open) return;
+      || genesisRunPaused || genesisLandingActive || technosPostActive
+      || genesisPostDialog.open || technosChallengeDialog.open) return;
 
     const bounds = solarStage.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
@@ -910,7 +1310,7 @@ if (solarStage) {
     if (event.pointerId !== astronautDragPointerId) return;
     astronautDragPointerId = null;
     astronaut.classList.remove("is-dragging");
-    if (phase === "astronaut" && !genesisRunPaused && !genesisLandingActive) {
+    if (phase === "astronaut" && !genesisRunPaused && !genesisLandingActive && !technosPostActive) {
       if (trailTimer) window.clearTimeout(trailTimer);
       trailTimer = window.setTimeout(() => astronaut.classList.remove("is-moving"), 320);
     } else {
@@ -920,7 +1320,8 @@ if (solarStage) {
   };
 
   const openPlanetInteraction = () => {
-    if (phase !== "astronaut" || !currentPlanet || genesisLandingActive || genesisPostDialog.open) return;
+    if (phase !== "astronaut" || !currentPlanet || genesisLandingActive || technosPostActive
+      || genesisPostDialog.open || technosChallengeDialog.open) return;
     if (currentPlanet === "genesis") {
       if (savedProgress.genesisLanded) showGenesisPost(true);
       else if (genesisRunActive) pauseGenesisRun();
@@ -928,24 +1329,31 @@ if (solarStage) {
       else startGenesisRun();
       return;
     }
+    if (currentPlanet === "technos") {
+      openTechnosChallenge();
+      return;
+    }
     showPlanetPanel(true);
     announce(`Planet interaction opened for ${planets.get(currentPlanet).name}.`);
   };
 
   const closeGenesisPost = () => {
-    const activationInProgress = genesisLandingActive;
+    const activationInProgress = genesisLandingActive || technosPostActive;
     if (genesisPostDialog.open) genesisPostDialog.close();
     updateProgress();
     solarStage.focus();
     announce(activationInProgress
-      ? "Hologram closed. Genesis post activation will continue."
-      : "Genesis post closed. Press E or Interact to read it again.");
+      ? "Hologram closed. Planet post activation will continue."
+      : "Planet post closed. Press E or Interact to read it again.");
   };
 
   genesisPostDialog.addEventListener("close", () => {
     if (phase === "astronaut" && currentPlanet === "genesis" && savedProgress.genesisLanded) {
       solarStage.focus();
       announce("Genesis post closed. Press E or Interact to read it again.");
+    } else if (phase === "astronaut" && currentPlanet === "technos" && savedProgress.technosPostActivated) {
+      solarStage.focus();
+      announce("Technos post closed. Press E or Interact to read it again.");
     }
   });
 
@@ -966,14 +1374,18 @@ if (solarStage) {
           <button class="game-panel-primary" type="button" data-game-action="retry-genesis-run">Start asteroid run</button>
           <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
         </div>`);
-    } else if (phase === "astronaut" && currentPlanet) showPlanetPanel(false);
+    } else if (phase === "astronaut" && currentPlanet === "technos" && savedProgress.technosPostActivated) {
+      showTechnosPost(false);
+    }
+    else if (phase === "astronaut" && currentPlanet) showPlanetPanel(false);
     else hidePanel();
     announce("Returned to the solar system view.");
   };
 
   const resetProgress = () => {
     if (genesisPostDialog.open) genesisPostDialog.close();
-    stopGenesisLanding();
+    if (technosChallengeDialog.open) closeTechnosChallenge();
+    stopPlanetPostActivation();
     stopGenesisRun();
     if (flightTimer) window.clearTimeout(flightTimer);
     flightTimer = 0;
@@ -984,6 +1396,9 @@ if (solarStage) {
     savedProgress.x = 50;
     savedProgress.y = 50;
     savedProgress.genesisLanded = false;
+    savedProgress.technosConstellations = [];
+    savedProgress.technosPostActivated = false;
+    technosConnectedStars = [];
     phase = "start";
     currentPlanet = null;
     playerX = 50;
@@ -1014,6 +1429,10 @@ if (solarStage) {
     if (action === "interact") openPlanetInteraction();
     if (action === "return-ship") returnToShip();
     if (action === "close-genesis-post") closeGenesisPost();
+    if (action === "start-technos-challenge") openTechnosChallenge();
+    if (action === "open-technos-post") showTechnosPost(true);
+    if (action === "close-technos-challenge") closeTechnosChallenge();
+    if (action === "retry-technos-shape") retryTechnosShape();
     if (action === "close-panel") hidePanel();
     if (action === "read-bio") scrollToBiography();
     if (action === "return-journey") returnFromFullLight();
@@ -1025,6 +1444,20 @@ if (solarStage) {
     if (button) handleAction(button.dataset.gameAction);
   });
   planetStops.forEach((stop) => stop.addEventListener("click", () => travelTo(stop)));
+  technosConstellationSky.addEventListener("pointerdown", startTechnosStarDrag);
+  technosConstellationSky.addEventListener("pointermove", moveTechnosStarDrag);
+  technosConstellationSky.addEventListener("pointerup", finishTechnosStarDrag);
+  technosConstellationSky.addEventListener("pointercancel", finishTechnosStarDrag);
+  technosConstellationSky.addEventListener("lostpointercapture", finishTechnosStarDrag);
+  technosConstellationSky.addEventListener("click", activateTechnosStar);
+  technosConstellationSky.addEventListener("keydown", (event) => {
+    const star = event.target.closest("[data-star-index]");
+    if ((event.key === "Enter" || event.key === " ") && star) {
+      event.preventDefault();
+      technosIgnoreClickUntil = performance.now() + 500;
+      connectTechnosStar(Number(star.dataset.starIndex));
+    }
+  });
   touchMoveButtons.forEach((button) => {
     button.addEventListener("click", () => moveAstronaut(button.dataset.move));
   });
@@ -1036,6 +1469,11 @@ if (solarStage) {
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
+      if (technosChallengeDialog.open) {
+        event.preventDefault();
+        closeTechnosChallenge();
+        return;
+      }
       if (genesisPostDialog.open) {
         event.preventDefault();
         closeGenesisPost();
@@ -1045,7 +1483,7 @@ if (solarStage) {
       else if (["astronaut", "docked", "flight"].includes(phase)) returnToShip();
       return;
     }
-    if (genesisPostDialog.open) return;
+    if (genesisPostDialog.open || technosChallengeDialog.open) return;
     if (phase !== "astronaut" || event.altKey || event.ctrlKey || event.metaKey) return;
     const key = event.key.toLowerCase();
     const directions = {

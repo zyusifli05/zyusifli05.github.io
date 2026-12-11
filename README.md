@@ -28,6 +28,12 @@ After docking at Genesis, choose **Enter asteroid field**. Asteroids fall close 
 
 The Genesis post has editable **My bio**, **My background**, and **What I do** slots in the `genesis-post-template` in `about.html`. Replace the bracketed placeholders there; this post is also available again after landing.
 
+### Technos skill constellations
+
+After docking at Technos, release the astronaut and choose **Restore the constellations** (or press **E**). Connect the numbered stars in the displayed order by dragging between them, tapping/clicking them in sequence, or focusing each star and pressing **Enter** or **Space**. Use **Retry this shape** to restart the current constellation and **Escape** or **Pause challenge** to leave; completed constellations are saved and can be revisited. Completing all three begins the Technos post activation and the shared hologram-to-full-screen reveal. The sequence also works with reduced motion and can be skipped without changing visited-world progress.
+
+The three practice labels and editable post copy are in the `technos-post-template` in `about.html`. Change each skill's `<h4>` label and placeholder description there. The constellation examples are generic practice content, not claims about personal skills.
+
 ## Personalize
 
 Search the project for `EDIT HERE` to find the content to replace. Replace bracketed placeholders in the biography and each Mission Archive entry with your own writing and media. Each project has its own fields for description, role, challenges, result, reflection, skills, credits, cover photo and caption, two additional photos and captions, two video slots with captions, and optional links. The portrait setting in `js/main.js` is intentionally empty. When ready, place a portrait in `assets/images/` and set `PORTRAIT_SRC` to its path (for example, `assets/images/profile.jpg`). The astronaut visor uses an upright, cropped copy of that image; its crop can be adjusted at the marked SVG image dimensions in the same file. The Home page also shows the same image as an ordinary profile portrait.
