@@ -202,13 +202,23 @@ if (solarStage) {
   const technosCurrentRoute = document.querySelector("#technos-current-route");
   const technosChallengeStatus = document.querySelector("#technos-challenge-status");
   const technosSkillProgress = document.querySelector("#technos-skill-progress");
+  const beaconPostTemplate = document.querySelector("#beacon-post-template");
+  const beaconPostScene = document.querySelector("#beacon-post-scene");
+  const beaconPostCaption = document.querySelector("#beacon-post-caption");
+  const beaconMatchDialog = document.querySelector("#beacon-match-dialog");
+  const beaconMemoryGrid = document.querySelector("#beacon-memory-grid");
+  const beaconMatchCount = document.querySelector("#beacon-match-count");
+  const beaconMatchStatus = document.querySelector("#beacon-match-status");
+  const beaconProjectPreviewEmpty = document.querySelector("#beacon-project-preview-empty");
+  const beaconProjectPreviewContent = document.querySelector("#beacon-project-preview-content");
+  const beaconContinueButton = document.querySelector("#beacon-continue-button");
   const storageKey = "first-light-solar-progress-v1";
   const genesisRunDuration = 20000;
   const planets = new Map([
     ["genesis", { name: "Genesis", description: "A quiet green world. Navigate the asteroid field to reveal its three-part story post." }],
     ["technos", { name: "Technos", description: "A world of blue circuits and quiet light. Restore three skill constellations to activate its archive." }],
     ["forge-prime", { name: "Forge Prime", description: "A copper-red world with a warm horizon. [Planet interaction will be added later.]" }],
-    ["beacon", { name: "Beacon", description: "A small golden world above the dark. [Planet interaction will be added later.]" }]
+    ["beacon", { name: "Beacon", description: "A small golden world above the dark. Match three project pairs to reveal the Beacon archive." }]
   ]);
   const technosConstellations = [
     { nodes: [{ x: 145, y: 145 }, { x: 305, y: 340 }, { x: 450, y: 155 }], order: [0, 1, 2, 0] },
@@ -224,7 +234,9 @@ if (solarStage) {
     y: 50,
     genesisLanded: false,
     technosConstellations: [],
-    technosPostActivated: false
+    technosPostActivated: false,
+    beaconMatchedProjects: [],
+    beaconPostActivated: false
   };
   let storageAvailable = true;
   let storageMessage = "";
@@ -245,6 +257,7 @@ if (solarStage) {
   let genesisLandingTimer = 0;
   let genesisEntryTimer = 0;
   let technosPostActive = false;
+  let beaconPostActive = false;
   let technosChallengeShape = 0;
   let technosConnectedStars = [];
   let technosDragPointerId = null;
@@ -252,6 +265,11 @@ if (solarStage) {
   let technosPreviewLine = null;
   let technosIgnoreClickUntil = 0;
   let technosActivationTimer = 0;
+  let beaconCards = [];
+  let beaconFlippedCards = [];
+  let beaconMatchLocked = false;
+  let beaconFlipTimer = 0;
+  let beaconPreviewProject = null;
   let currentPostPlanet = null;
   let currentPostScene = null;
   let genesisRunElapsed = 0;
@@ -304,6 +322,11 @@ if (solarStage) {
             && index >= 0 && index < technosConstellations.length))]
           : [];
         savedProgress.technosPostActivated = parsed.technosPostActivated === true;
+        savedProgress.beaconMatchedProjects = Array.isArray(parsed.beaconMatchedProjects)
+          ? [...new Set(parsed.beaconMatchedProjects.filter((index) => Number.isInteger(index)
+            && index >= 0 && index < 3))]
+          : [];
+        savedProgress.beaconPostActivated = parsed.beaconPostActivated === true;
       }
     }
   } catch {
@@ -336,8 +359,8 @@ if (solarStage) {
     });
 
     const walking = phase === "astronaut" && !genesisRunPaused
-      && !genesisLandingActive && !technosPostActive
-      && !genesisPostDialog.open && !technosChallengeDialog.open;
+      && !genesisLandingActive && !technosPostActive && !beaconPostActive
+      && !genesisPostDialog.open && !technosChallengeDialog.open && !beaconMatchDialog.open;
     touchMoveButtons.forEach((button) => {
       button.disabled = !walking;
     });
@@ -347,6 +370,7 @@ if (solarStage) {
     solarStage.dataset.encounter = genesisLandingActive
       ? "genesis-landing"
       : technosPostActive ? "technos-landing"
+      : beaconPostActive ? "beacon-landing"
       : genesisRunActive || genesisRunPaused ? "genesis-field" : "none";
     solarStage.classList.toggle("is-full-light", fullLight);
     solarStage.classList.toggle("is-thrusting", walking);
@@ -430,6 +454,10 @@ if (solarStage) {
       showTechnosArchivePanel(focus);
       return;
     }
+    if (currentPlanet === "beacon") {
+      showBeaconArchivePanel(focus);
+      return;
+    }
     showPanel(`
       <p class="game-panel-kicker">PLANET / INTERACTION</p>
       <h3 id="game-panel-title">${planet.name}</h3>
@@ -466,6 +494,30 @@ if (solarStage) {
       </div>`, focus ? `[data-game-action="${actionName}"]` : undefined);
   };
 
+  const showBeaconArchivePanel = (focus) => {
+    const completeCount = savedProgress.beaconMatchedProjects.length;
+    const allProjectsMatched = completeCount === 3;
+    const actionLabel = savedProgress.beaconPostActivated
+      ? "Open project archive"
+      : allProjectsMatched ? "Activate project archive" : "Match project cards";
+    const actionName = savedProgress.beaconPostActivated
+      ? "open-beacon-post"
+      : "start-beacon-match";
+    const description = savedProgress.beaconPostActivated
+      ? "All three project pairs are restored. Reopen the Beacon archive."
+      : allProjectsMatched
+        ? "All three project pairs are matched. Activate the Beacon archive."
+        : `Match the space-themed cards to reveal three project previews. ${completeCount} of 3 pairs matched.`;
+    showPanel(`
+      <p class="game-panel-kicker">BEACON / PLANET INTERACTION</p>
+      <h3 id="game-panel-title">The Beacon archive</h3>
+      <p>${description}</p>
+      <div class="game-panel-actions">
+        <button class="game-panel-primary" type="button" data-game-action="${actionName}">${actionLabel}</button>
+        <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
+      </div>`, focus ? `[data-game-action="${actionName}"]` : undefined);
+  };
+
   const clearGenesisAsteroids = () => {
     genesisAsteroids.forEach((asteroid) => asteroid.element.remove());
     genesisAsteroids = [];
@@ -494,12 +546,14 @@ if (solarStage) {
     technosActivationTimer = 0;
     genesisLandingActive = false;
     technosPostActive = false;
-    [genesisLandingScene, technosPostScene].forEach((scene) => {
+    beaconPostActive = false;
+    [genesisLandingScene, technosPostScene, beaconPostScene].forEach((scene) => {
       scene.hidden = true;
       scene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
     });
     genesisLandingCaption.textContent = "LANDING ON GENESIS";
     technosPostCaption.textContent = "LANDING ON TECHNOS";
+    beaconPostCaption.textContent = "LANDING ON BEACON";
     astronaut.classList.remove("is-landing", "is-entering-post");
     currentPostPlanet = null;
     currentPostScene = null;
@@ -529,6 +583,7 @@ if (solarStage) {
     if (!genesisPostDialog.open) {
       genesisPostDialog.classList.remove("is-hologram", "is-projecting", "is-expanding", "is-screen-ready");
       if (hologram) genesisPostDialog.classList.add("is-hologram");
+      else if (reducedMotion) genesisPostDialog.classList.add("is-screen-ready");
       genesisPostDialog.showModal();
       if (hologram) {
         window.requestAnimationFrame(() => {
@@ -543,6 +598,7 @@ if (solarStage) {
 
   const showGenesisPost = (focus) => showPlanetPost(genesisPostTemplate, "Genesis", focus);
   const showTechnosPost = (focus) => showPlanetPost(technosPostTemplate, "Technos", focus);
+  const showBeaconPost = (focus) => showPlanetPost(beaconPostTemplate, "Beacon", focus);
 
   const showGenesisPausePanel = () => {
     showPanel(`
@@ -570,7 +626,7 @@ if (solarStage) {
     if (genesisLandingTimer) window.clearTimeout(genesisLandingTimer);
     genesisLandingTimer = window.setTimeout(() => {
       genesisLandingTimer = 0;
-      if (genesisLandingActive || technosPostActive) callback();
+      if (genesisLandingActive || technosPostActive || beaconPostActive) callback();
     }, delay);
   };
 
@@ -579,6 +635,7 @@ if (solarStage) {
     const postIsOpen = genesisPostDialog.open;
     genesisLandingActive = false;
     technosPostActive = false;
+    beaconPostActive = false;
     if (currentPostScene) {
       currentPostScene.hidden = true;
       currentPostScene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
@@ -590,6 +647,7 @@ if (solarStage) {
     if (closeButton) closeButton.disabled = false;
     if (planet === "genesis") savedProgress.genesisLanded = true;
     if (planet === "technos") savedProgress.technosPostActivated = true;
+    if (planet === "beacon") savedProgress.beaconPostActivated = true;
     currentPostPlanet = null;
     currentPostScene = null;
     saveProgress();
@@ -604,23 +662,28 @@ if (solarStage) {
   };
 
   const startPostActivation = (planet) => {
-    const scene = planet === "genesis" ? genesisLandingScene : technosPostScene;
-    const caption = planet === "genesis" ? genesisLandingCaption : technosPostCaption;
+    const scene = planet === "genesis" ? genesisLandingScene
+      : planet === "technos" ? technosPostScene : beaconPostScene;
+    const caption = planet === "genesis" ? genesisLandingCaption
+      : planet === "technos" ? technosPostCaption : beaconPostCaption;
     const planetName = planets.get(planet).name;
-    const postTemplate = planet === "genesis" ? genesisPostTemplate : technosPostTemplate;
+    const postTemplate = planet === "genesis" ? genesisPostTemplate
+      : planet === "technos" ? technosPostTemplate : beaconPostTemplate;
     genesisLandingActive = planet === "genesis";
     technosPostActive = planet === "technos";
+    beaconPostActive = planet === "beacon";
     currentPostPlanet = planet;
     currentPostScene = scene;
     scene.hidden = false;
     scene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
-    caption.textContent = planet === "genesis" ? "LANDING ON GENESIS" : "CONSTELLATIONS ACCEPTED";
+    caption.textContent = planet === "genesis" ? "LANDING ON GENESIS"
+      : planet === "technos" ? "CONSTELLATIONS ACCEPTED" : "PROJECT PAIRS ACCEPTED";
     astronaut.classList.remove("is-moving", "is-entering-post");
     playerX = 50;
     playerY = 80;
     updateProgress();
     window.requestAnimationFrame(() => {
-      if (!genesisLandingActive && !technosPostActive) return;
+      if (!genesisLandingActive && !technosPostActive && !beaconPostActive) return;
       scene.classList.add("is-landed");
       astronaut.classList.add("is-landing");
       astronaut.style.left = `${playerX}%`;
@@ -628,7 +691,7 @@ if (solarStage) {
     });
     genesisEntryTimer = window.setTimeout(() => {
       genesisEntryTimer = 0;
-      if (!genesisLandingActive && !technosPostActive) return;
+      if (!genesisLandingActive && !technosPostActive && !beaconPostActive) return;
       scene.classList.add("is-entering");
       astronaut.classList.add("is-entering-post");
       playerY = 66;
@@ -656,7 +719,9 @@ if (solarStage) {
     }, genesisLandingEntryDelay);
     announce(planet === "genesis"
       ? "Asteroid run complete. The astronaut is landing on Genesis."
-      : "All skill constellations complete. The Technos post is activating.");
+      : planet === "technos"
+        ? "All skill constellations complete. The Technos post is activating."
+        : "All project pairs matched. The Beacon post is activating.");
   };
 
   const landOnGenesis = () => {
@@ -954,6 +1019,205 @@ if (solarStage) {
     if (firstStar) firstStar.focus();
   };
 
+  const beaconProjectName = (index) => {
+    const title = beaconPostTemplate.content.querySelector(
+      `[data-beacon-project="${index}"] h4`
+    );
+    return title ? title.textContent.trim() : `Project ${index + 1}`;
+  };
+
+  const createBeaconDeck = () => {
+    const symbols = [
+      { label: "star", glyph: "✦", code: "PROJECT 01" },
+      { label: "comet", glyph: "☄", code: "PROJECT 02" },
+      { label: "ringed planet", glyph: "◉", code: "PROJECT 03" }
+    ];
+    const cards = symbols.flatMap((symbol, pairIndex) => [0, 1].map((copy) => ({
+      index: pairIndex * 2 + copy,
+      pair: pairIndex,
+      ...symbol
+    })));
+    for (let index = cards.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      [cards[index], cards[swapIndex]] = [cards[swapIndex], cards[index]];
+    }
+    beaconCards = cards;
+  };
+
+  const renderBeaconCards = () => {
+    beaconMemoryGrid.replaceChildren();
+    beaconMatchCount.textContent = `${savedProgress.beaconMatchedProjects.length} / 3 PAIRS MATCHED`;
+    beaconMemoryGrid.setAttribute("aria-label", `${savedProgress.beaconMatchedProjects.length} of 3 project pairs matched`);
+    beaconCards.forEach((card, position) => {
+      const matched = savedProgress.beaconMatchedProjects.includes(card.pair);
+      const flipped = matched || beaconFlippedCards.includes(card.index);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `beacon-memory-card${flipped ? " is-flipped" : ""}${matched ? " is-matched" : ""}`;
+      button.dataset.beaconCard = `${card.index}`;
+      button.dataset.beaconPair = `${card.pair}`;
+      button.setAttribute("aria-label", matched
+        ? `${beaconProjectName(card.pair)} pair matched. Open its project preview.`
+        : flipped
+          ? `Space card ${position + 1}, ${card.label}.`
+          : `Space card ${position + 1}, face down.`);
+
+      const back = document.createElement("span");
+      back.className = "beacon-card-back";
+      back.setAttribute("aria-hidden", "true");
+      back.textContent = "✧";
+      const face = document.createElement("span");
+      face.className = "beacon-card-face";
+      face.setAttribute("aria-hidden", "true");
+      const glyph = document.createElement("span");
+      glyph.className = "beacon-card-glyph";
+      glyph.textContent = card.glyph;
+      const code = document.createElement("small");
+      code.textContent = card.code;
+      face.append(glyph, code);
+      const inner = document.createElement("span");
+      inner.className = "beacon-memory-card-inner";
+      inner.append(back, face);
+      button.append(inner);
+      beaconMemoryGrid.append(button);
+    });
+  };
+
+  const showBeaconProjectPreview = (projectIndex) => {
+    const source = beaconPostTemplate.content.querySelector(
+      `[data-beacon-project="${projectIndex}"]`
+    );
+    if (!source) return;
+    const preview = source.cloneNode(true);
+    preview.classList.add("beacon-project-card-preview");
+    beaconProjectPreviewContent.replaceChildren(preview);
+    beaconProjectPreviewContent.hidden = false;
+    beaconProjectPreviewEmpty.hidden = true;
+    beaconPreviewProject = projectIndex;
+    beaconContinueButton.hidden = false;
+    beaconContinueButton.textContent = savedProgress.beaconMatchedProjects.length === 3
+      ? "Activate Beacon archive"
+      : "Continue matching";
+    beaconMatchStatus.textContent = `${beaconProjectName(projectIndex)} project card revealed.`;
+    announce(`${beaconProjectName(projectIndex)} project card opened with a screenshot slot, description, and Mission Archive link.`);
+    beaconContinueButton.focus();
+  };
+
+  const closeBeaconMatchGame = (announcePause = true) => {
+    if (!beaconMatchDialog.open) return;
+    if (beaconFlipTimer) window.clearTimeout(beaconFlipTimer);
+    beaconFlipTimer = 0;
+    beaconMatchLocked = false;
+    beaconFlippedCards = [];
+    beaconPreviewProject = null;
+    beaconMatchDialog.close();
+    updateProgress();
+    solarStage.focus();
+    if (announcePause) announce("Beacon card match paused. Your completed project pairs are saved.");
+  };
+
+  const openBeaconMemoryGame = () => {
+    if (savedProgress.beaconPostActivated) {
+      showBeaconPost(true);
+      return;
+    }
+    if (savedProgress.beaconMatchedProjects.length === 3) {
+      startPostActivation("beacon");
+      return;
+    }
+    createBeaconDeck();
+    beaconFlippedCards = [];
+    beaconMatchLocked = false;
+    beaconPreviewProject = null;
+    beaconProjectPreviewContent.replaceChildren();
+    beaconProjectPreviewContent.hidden = true;
+    beaconProjectPreviewEmpty.hidden = false;
+    beaconContinueButton.hidden = true;
+    renderBeaconCards();
+    hidePanel();
+    if (!beaconMatchDialog.open) beaconMatchDialog.showModal();
+    updateProgress();
+    const firstUnmatchedCard = beaconMemoryGrid.querySelector(
+      `.beacon-memory-card:not(.is-matched)`
+    );
+    if (firstUnmatchedCard) window.requestAnimationFrame(() => firstUnmatchedCard.focus());
+    beaconMatchStatus.textContent = "Find three matching project pairs.";
+    announce("Beacon memory match opened. Flip two space cards to reveal each project preview.");
+  };
+
+  const continueBeaconMatch = () => {
+    if (beaconPreviewProject === null) return;
+    beaconPreviewProject = null;
+    beaconMatchLocked = false;
+    beaconProjectPreviewContent.replaceChildren();
+    beaconProjectPreviewContent.hidden = true;
+    beaconProjectPreviewEmpty.hidden = false;
+    beaconContinueButton.hidden = true;
+    if (savedProgress.beaconMatchedProjects.length === 3) {
+      closeBeaconMatchGame(false);
+      startPostActivation("beacon");
+      return;
+    }
+    beaconMatchStatus.textContent = "Choose two more cards to find the next project pair.";
+    const nextCard = beaconMemoryGrid.querySelector(".beacon-memory-card:not(.is-matched)");
+    if (nextCard) nextCard.focus();
+  };
+
+  const flipBeaconCard = (cardButton) => {
+    if (!beaconMatchDialog.open || beaconMatchLocked || beaconPreviewProject !== null) return;
+    const cardIndex = Number(cardButton.dataset.beaconCard);
+    const pairIndex = Number(cardButton.dataset.beaconPair);
+    if (savedProgress.beaconMatchedProjects.includes(pairIndex)) {
+      if (beaconFlippedCards.length > 0) return;
+      showBeaconProjectPreview(pairIndex);
+      return;
+    }
+    if (beaconFlippedCards.includes(cardIndex)) return;
+    beaconFlippedCards.push(cardIndex);
+    cardButton.classList.add("is-flipped");
+    const card = beaconCards.find((candidate) => candidate.index === cardIndex);
+    cardButton.setAttribute("aria-label", `Space card, ${card.label}.`);
+    if (beaconFlippedCards.length < 2) {
+      beaconMatchStatus.textContent = "One card revealed. Choose a second card.";
+      return;
+    }
+
+    const [firstIndex, secondIndex] = beaconFlippedCards;
+    const firstCard = beaconCards.find((candidate) => candidate.index === firstIndex);
+    const secondCard = beaconCards.find((candidate) => candidate.index === secondIndex);
+    beaconMatchLocked = true;
+    if (firstCard.pair === secondCard.pair) {
+      const matchedProject = firstCard.pair;
+      if (!savedProgress.beaconMatchedProjects.includes(matchedProject)) {
+        savedProgress.beaconMatchedProjects.push(matchedProject);
+        saveProgress();
+      }
+      beaconFlippedCards = [];
+      renderBeaconCards();
+      showBeaconProjectPreview(matchedProject);
+      return;
+    }
+
+    beaconMatchStatus.textContent = "Those cards do not match. They will turn over; try another pair.";
+    announce("No match. The cards will turn back over.");
+    beaconFlipTimer = window.setTimeout(() => {
+      beaconFlipTimer = 0;
+      beaconFlippedCards.forEach((flippedIndex) => {
+        const card = beaconMemoryGrid.querySelector(`[data-beacon-card="${flippedIndex}"]`);
+        if (card) {
+          card.classList.remove("is-flipped");
+          const position = beaconCards.findIndex((candidate) => candidate.index === flippedIndex);
+          card.setAttribute("aria-label", `Space card ${position + 1}, face down.`);
+        }
+      });
+      beaconFlippedCards = [];
+      beaconMatchLocked = false;
+      beaconMatchStatus.textContent = "Choose two cards to search for a project pair.";
+      const retryCard = beaconMemoryGrid.querySelector(`[data-beacon-card="${firstIndex}"]`);
+      if (retryCard) retryCard.focus();
+    }, reducedMotion ? 120 : 850);
+  };
+
   const endGenesisRun = () => {
     stopGenesisRun();
     showGenesisRetryPanel();
@@ -1106,10 +1370,11 @@ if (solarStage) {
 
   const skipToFullLight = (scroll) => {
     if (genesisRunActive || genesisRunPaused) stopGenesisRun();
-    if (genesisLandingActive || technosPostActive) stopPlanetPostActivation();
+    if (genesisLandingActive || technosPostActive || beaconPostActive) stopPlanetPostActivation();
     if (technosActivationTimer) window.clearTimeout(technosActivationTimer);
     technosActivationTimer = 0;
     if (technosChallengeDialog.open) closeTechnosChallenge();
+    if (beaconMatchDialog.open) closeBeaconMatchGame();
     if (flightTimer) {
       window.clearTimeout(flightTimer);
       flightTimer = 0;
@@ -1165,6 +1430,9 @@ if (solarStage) {
       } else if (currentPlanet === "technos" && savedProgress.technosPostActivated) {
         showTechnosPost(true);
         announce("Resumed on Technos. The skill archive is open.");
+      } else if (currentPlanet === "beacon" && savedProgress.beaconPostActivated) {
+        showBeaconPost(true);
+        announce("Resumed on Beacon. The project archive is open.");
       } else {
         showPlanetPanel(true);
         announce(`Resumed on ${planets.get(currentPlanet).name}.`);
@@ -1238,6 +1506,11 @@ if (solarStage) {
       announce("Landed on Technos. The skill archive is ready to read.");
       return;
     }
+    if (currentPlanet === "beacon" && savedProgress.beaconPostActivated) {
+      showBeaconPost(true);
+      announce("Landed on Beacon. The project archive is ready to read.");
+      return;
+    }
     showPlanetPanel(true);
     announce(`Astronaut released on ${planets.get(currentPlanet).name}. Use arrow keys or W A S D to move.`);
   };
@@ -1250,6 +1523,7 @@ if (solarStage) {
     if (!["astronaut", "docked", "flight"].includes(phase)) return;
     if (genesisPostDialog.open) genesisPostDialog.close();
     if (technosChallengeDialog.open) closeTechnosChallenge();
+    if (beaconMatchDialog.open) closeBeaconMatchGame();
     stopPlanetPostActivation();
     stopGenesisRun();
     phase = "ship";
@@ -1262,8 +1536,8 @@ if (solarStage) {
   };
 
   const moveAstronaut = (direction) => {
-    if (phase !== "astronaut" || genesisRunPaused || genesisLandingActive || technosPostActive
-      || genesisPostDialog.open || technosChallengeDialog.open) return;
+    if (phase !== "astronaut" || genesisRunPaused || genesisLandingActive || technosPostActive || beaconPostActive
+      || genesisPostDialog.open || technosChallengeDialog.open || beaconMatchDialog.open) return;
     const step = 2.8;
     if (direction === "up") playerY = Math.max(12, playerY - step);
     if (direction === "down") playerY = Math.min(82, playerY + step);
@@ -1279,8 +1553,8 @@ if (solarStage) {
 
   const startAstronautDrag = (event) => {
     if (event.button !== 0 || !event.isPrimary || phase !== "astronaut"
-      || genesisRunPaused || genesisLandingActive || technosPostActive
-      || genesisPostDialog.open || technosChallengeDialog.open) return;
+      || genesisRunPaused || genesisLandingActive || technosPostActive || beaconPostActive
+      || genesisPostDialog.open || technosChallengeDialog.open || beaconMatchDialog.open) return;
 
     const astronautBounds = astronaut.getBoundingClientRect();
     astronautDragPointerId = event.pointerId;
@@ -1294,8 +1568,8 @@ if (solarStage) {
 
   const moveAstronautByPointer = (event) => {
     if (event.pointerId !== astronautDragPointerId || phase !== "astronaut"
-      || genesisRunPaused || genesisLandingActive || technosPostActive
-      || genesisPostDialog.open || technosChallengeDialog.open) return;
+      || genesisRunPaused || genesisLandingActive || technosPostActive || beaconPostActive
+      || genesisPostDialog.open || technosChallengeDialog.open || beaconMatchDialog.open) return;
 
     const bounds = solarStage.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
@@ -1310,7 +1584,7 @@ if (solarStage) {
     if (event.pointerId !== astronautDragPointerId) return;
     astronautDragPointerId = null;
     astronaut.classList.remove("is-dragging");
-    if (phase === "astronaut" && !genesisRunPaused && !genesisLandingActive && !technosPostActive) {
+    if (phase === "astronaut" && !genesisRunPaused && !genesisLandingActive && !technosPostActive && !beaconPostActive) {
       if (trailTimer) window.clearTimeout(trailTimer);
       trailTimer = window.setTimeout(() => astronaut.classList.remove("is-moving"), 320);
     } else {
@@ -1320,8 +1594,8 @@ if (solarStage) {
   };
 
   const openPlanetInteraction = () => {
-    if (phase !== "astronaut" || !currentPlanet || genesisLandingActive || technosPostActive
-      || genesisPostDialog.open || technosChallengeDialog.open) return;
+    if (phase !== "astronaut" || !currentPlanet || genesisLandingActive || technosPostActive || beaconPostActive
+      || genesisPostDialog.open || technosChallengeDialog.open || beaconMatchDialog.open) return;
     if (currentPlanet === "genesis") {
       if (savedProgress.genesisLanded) showGenesisPost(true);
       else if (genesisRunActive) pauseGenesisRun();
@@ -1333,12 +1607,16 @@ if (solarStage) {
       openTechnosChallenge();
       return;
     }
+    if (currentPlanet === "beacon") {
+      openBeaconMemoryGame();
+      return;
+    }
     showPlanetPanel(true);
     announce(`Planet interaction opened for ${planets.get(currentPlanet).name}.`);
   };
 
   const closeGenesisPost = () => {
-    const activationInProgress = genesisLandingActive || technosPostActive;
+    const activationInProgress = genesisLandingActive || technosPostActive || beaconPostActive;
     if (genesisPostDialog.open) genesisPostDialog.close();
     updateProgress();
     solarStage.focus();
@@ -1354,6 +1632,9 @@ if (solarStage) {
     } else if (phase === "astronaut" && currentPlanet === "technos" && savedProgress.technosPostActivated) {
       solarStage.focus();
       announce("Technos post closed. Press E or Interact to read it again.");
+    } else if (phase === "astronaut" && currentPlanet === "beacon" && savedProgress.beaconPostActivated) {
+      solarStage.focus();
+      announce("Beacon post closed. Press E or Interact to read it again.");
     }
   });
 
@@ -1376,6 +1657,8 @@ if (solarStage) {
         </div>`);
     } else if (phase === "astronaut" && currentPlanet === "technos" && savedProgress.technosPostActivated) {
       showTechnosPost(false);
+    } else if (phase === "astronaut" && currentPlanet === "beacon" && savedProgress.beaconPostActivated) {
+      showBeaconPost(false);
     }
     else if (phase === "astronaut" && currentPlanet) showPlanetPanel(false);
     else hidePanel();
@@ -1385,6 +1668,7 @@ if (solarStage) {
   const resetProgress = () => {
     if (genesisPostDialog.open) genesisPostDialog.close();
     if (technosChallengeDialog.open) closeTechnosChallenge();
+    if (beaconMatchDialog.open) closeBeaconMatchGame();
     stopPlanetPostActivation();
     stopGenesisRun();
     if (flightTimer) window.clearTimeout(flightTimer);
@@ -1398,7 +1682,13 @@ if (solarStage) {
     savedProgress.genesisLanded = false;
     savedProgress.technosConstellations = [];
     savedProgress.technosPostActivated = false;
+    savedProgress.beaconMatchedProjects = [];
+    savedProgress.beaconPostActivated = false;
     technosConnectedStars = [];
+    beaconCards = [];
+    beaconFlippedCards = [];
+    beaconMatchLocked = false;
+    beaconPreviewProject = null;
     phase = "start";
     currentPlanet = null;
     playerX = 50;
@@ -1433,6 +1723,10 @@ if (solarStage) {
     if (action === "open-technos-post") showTechnosPost(true);
     if (action === "close-technos-challenge") closeTechnosChallenge();
     if (action === "retry-technos-shape") retryTechnosShape();
+    if (action === "start-beacon-match") openBeaconMemoryGame();
+    if (action === "open-beacon-post") showBeaconPost(true);
+    if (action === "close-beacon-match") closeBeaconMatchGame();
+    if (action === "continue-beacon-match") continueBeaconMatch();
     if (action === "close-panel") hidePanel();
     if (action === "read-bio") scrollToBiography();
     if (action === "return-journey") returnFromFullLight();
@@ -1444,6 +1738,11 @@ if (solarStage) {
     if (button) handleAction(button.dataset.gameAction);
   });
   planetStops.forEach((stop) => stop.addEventListener("click", () => travelTo(stop)));
+  beaconMemoryGrid.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const card = event.target.closest("[data-beacon-card]");
+    if (card) flipBeaconCard(card);
+  });
   technosConstellationSky.addEventListener("pointerdown", startTechnosStarDrag);
   technosConstellationSky.addEventListener("pointermove", moveTechnosStarDrag);
   technosConstellationSky.addEventListener("pointerup", finishTechnosStarDrag);
@@ -1469,6 +1768,11 @@ if (solarStage) {
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
+      if (beaconMatchDialog.open) {
+        event.preventDefault();
+        closeBeaconMatchGame();
+        return;
+      }
       if (technosChallengeDialog.open) {
         event.preventDefault();
         closeTechnosChallenge();
@@ -1483,7 +1787,7 @@ if (solarStage) {
       else if (["astronaut", "docked", "flight"].includes(phase)) returnToShip();
       return;
     }
-    if (genesisPostDialog.open || technosChallengeDialog.open) return;
+    if (genesisPostDialog.open || technosChallengeDialog.open || beaconMatchDialog.open) return;
     if (phase !== "astronaut" || event.altKey || event.ctrlKey || event.metaKey) return;
     const key = event.key.toLowerCase();
     const directions = {

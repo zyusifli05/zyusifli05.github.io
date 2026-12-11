@@ -135,6 +135,19 @@
           </div>
           <p class="genesis-landing-caption" id="technos-post-caption">LANDING ON TECHNOS</p>
         </div>
+        <div class="genesis-landing-scene beacon-post-scene" id="beacon-post-scene" aria-hidden="true" hidden>
+          <div class="genesis-landing-planet">
+            <div class="genesis-post-terminal">
+              <span class="genesis-post-terminal-ring"></span>
+              <span class="genesis-post-terminal-beacon">✦</span>
+              <span class="genesis-post-terminal-stem"></span>
+              <span class="genesis-post-terminal-base"></span>
+              <span class="genesis-post-terminal-label">PROJECT ARCHIVE · 03</span>
+              <span class="genesis-post-terminal-progress"><i></i></span>
+            </div>
+          </div>
+          <p class="genesis-landing-caption" id="beacon-post-caption">LANDING ON BEACON</p>
+        </div>
         <div class="genesis-run-hud" id="genesis-run-hud" aria-label="Genesis asteroid run status" hidden>
           <p>ASTEROID RUN <span id="genesis-run-time" role="timer" aria-live="off">20 s</span></p>
           <p id="genesis-run-hull">Hull 3 / 3</p>
@@ -239,6 +252,118 @@
               <!-- EDIT HERE: Add your third skill name and describe how you use it. -->
               <p>[Add my description of Skill 3]</p>
             </section>
+            <div class="game-panel-actions">
+              <button class="game-panel-primary" type="button" data-game-action="close-genesis-post">Continue exploring</button>
+              <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
+            </div>
+          </article>
+        </template>
+        <dialog class="beacon-match-dialog" id="beacon-match-dialog" aria-modal="true" aria-labelledby="beacon-match-title" aria-describedby="beacon-match-instructions">
+          <div class="beacon-match-screen">
+            <header class="beacon-match-topbar">
+              <p>FIRST LIGHT <span>/</span> BEACON MEMORY ARRAY</p>
+              <button type="button" data-game-action="close-beacon-match" aria-label="Pause Beacon card match">×</button>
+            </header>
+            <div class="beacon-match-heading">
+              <div>
+                <p class="game-panel-kicker">BEACON / MISSION ARCHIVE</p>
+                <h3 id="beacon-match-title">Find the project pairs</h3>
+                <p id="beacon-match-instructions">Flip two space cards at a time. Match each pair to open its project card; all three pairs unlock the Beacon post.</p>
+              </div>
+              <p class="beacon-match-count" id="beacon-match-count">0 / 3 PAIRS MATCHED</p>
+            </div>
+            <div class="beacon-match-layout">
+              <div class="beacon-memory-grid" id="beacon-memory-grid" role="group" aria-label="Six face-down space cards"></div>
+              <aside class="beacon-project-preview-panel">
+                <div class="beacon-project-preview-empty" id="beacon-project-preview-empty">
+                  <span class="beacon-preview-orbit" aria-hidden="true"></span>
+                  <p class="game-panel-kicker">PROJECT SIGNAL</p>
+                  <h4>A project card will appear here.</h4>
+                  <p>Match a pair to reveal its screenshot, short description, and Mission Archive link.</p>
+                </div>
+                <div class="beacon-project-preview-content" id="beacon-project-preview-content" aria-live="polite" hidden></div>
+                <button class="game-panel-primary beacon-continue-button" id="beacon-continue-button" type="button" data-game-action="continue-beacon-match" hidden>Continue matching</button>
+              </aside>
+            </div>
+            <footer class="beacon-match-footer">
+              <p class="beacon-match-status" id="beacon-match-status" role="status" aria-live="polite">Find three matching project pairs.</p>
+              <button class="game-panel-secondary" type="button" data-game-action="close-beacon-match">Pause challenge</button>
+            </footer>
+          </div>
+        </dialog>
+        <template id="beacon-post-template">
+          <article class="genesis-post beacon-post">
+            <p class="game-panel-kicker">BEACON / MISSION ARCHIVE</p>
+            <h3 id="planet-post-title">Projects in the light</h3>
+            <div class="beacon-project-post-grid">
+              <section class="beacon-project-card" data-beacon-project="0" aria-labelledby="beacon-project-1-title">
+                <figure class="beacon-project-figure">
+                  <!-- EDIT HERE: Replace the illustrated placeholder with the Project 1 screenshot. -->
+                  <div class="beacon-screenshot-placeholder beacon-screenshot-one" role="img" aria-label="Illustrated placeholder for the Project 1 screenshot">
+                    <span class="beacon-screen-orbit"></span><span class="beacon-screen-symbol">✦</span><span class="beacon-screen-label">SCREENSHOT SLOT / 01</span>
+                  </div>
+                  <figcaption>Project screenshot</figcaption>
+                </figure>
+                <!-- EDIT HERE: Replace this title with the title in the Mission Archive. -->
+                <h4 id="beacon-project-1-title">[Project 1 title]</h4>
+                <!-- EDIT HERE: Write a short Project 1 description. -->
+                <p>[Add a short description of Project 1]</p>
+                <div class="beacon-project-full-details">
+                  <div class="beacon-project-field"><h5>Full description</h5><!-- EDIT HERE: Write the full Project 1 description. --><p>[Write the full Project 1 description]</p></div>
+                  <div class="beacon-project-field"><h5>My role</h5><!-- EDIT HERE: Describe your role in Project 1. --><p>[Describe my role in Project 1]</p></div>
+                  <div class="beacon-project-field"><h5>Challenges</h5><!-- EDIT HERE: Describe Project 1 challenges. --><p>[Describe the challenges in Project 1]</p></div>
+                  <div class="beacon-project-field"><h5>Result</h5><!-- EDIT HERE: Describe the Project 1 result. --><p>[Describe the Project 1 result]</p></div>
+                  <div class="beacon-project-field"><h5>Reflection</h5><!-- EDIT HERE: Reflect on Project 1. --><p>[Write my Project 1 reflection]</p></div>
+                  <div class="beacon-project-field"><h5>Skills</h5><!-- EDIT HERE: List Project 1 skills. --><p>[Add skills used in Project 1]</p></div>
+                  <div class="beacon-project-field"><h5>Credits</h5><!-- EDIT HERE: Credit Project 1 collaborators or sources. --><p>[Add Project 1 credits]</p></div>
+                </div>
+                <a class="beacon-project-link" href="projects.html#project-1">View Project 1 <span aria-hidden="true">→</span></a>
+              </section>
+              <section class="beacon-project-card" data-beacon-project="1" aria-labelledby="beacon-hour-of-code-title">
+                <figure class="beacon-project-figure">
+                  <!-- EDIT HERE: Replace the illustrated placeholder with the Hour of Code screenshot. -->
+                  <div class="beacon-screenshot-placeholder beacon-screenshot-two" role="img" aria-label="Illustrated placeholder for the Hour of Code screenshot">
+                    <span class="beacon-screen-orbit"></span><span class="beacon-screen-symbol">☄</span><span class="beacon-screen-label">SCREENSHOT SLOT / 02</span>
+                  </div>
+                  <figcaption>Project screenshot</figcaption>
+                </figure>
+                <h4 id="beacon-hour-of-code-title">Hour of Code</h4>
+                <!-- EDIT HERE: Write a short Hour of Code description. -->
+                <p>[Add a short description of Hour of Code]</p>
+                <div class="beacon-project-full-details">
+                  <div class="beacon-project-field"><h5>Full description</h5><!-- EDIT HERE: Write the full Hour of Code description. --><p>[Write the full Hour of Code description]</p></div>
+                  <div class="beacon-project-field"><h5>My role</h5><!-- EDIT HERE: Describe your Hour of Code role. --><p>[Describe my role in Hour of Code]</p></div>
+                  <div class="beacon-project-field"><h5>Challenges</h5><!-- EDIT HERE: Describe Hour of Code challenges. --><p>[Describe the Hour of Code challenges]</p></div>
+                  <div class="beacon-project-field"><h5>Result</h5><!-- EDIT HERE: Describe the Hour of Code result. --><p>[Describe the Hour of Code result]</p></div>
+                  <div class="beacon-project-field"><h5>Reflection</h5><!-- EDIT HERE: Reflect on Hour of Code. --><p>[Write my Hour of Code reflection]</p></div>
+                  <div class="beacon-project-field"><h5>Skills</h5><!-- EDIT HERE: List Hour of Code skills. --><p>[Add skills used in Hour of Code]</p></div>
+                  <div class="beacon-project-field"><h5>Credits</h5><!-- EDIT HERE: Credit Hour of Code collaborators or sources. --><p>[Add Hour of Code credits]</p></div>
+                </div>
+                <a class="beacon-project-link" href="projects.html#hour-of-code">View Hour of Code <span aria-hidden="true">→</span></a>
+              </section>
+              <section class="beacon-project-card" data-beacon-project="2" aria-labelledby="beacon-robotics-title">
+                <figure class="beacon-project-figure">
+                  <!-- EDIT HERE: Replace the illustrated placeholder with the Robotics screenshot. -->
+                  <div class="beacon-screenshot-placeholder beacon-screenshot-three" role="img" aria-label="Illustrated placeholder for the Robotics screenshot">
+                    <span class="beacon-screen-orbit"></span><span class="beacon-screen-symbol">◉</span><span class="beacon-screen-label">SCREENSHOT SLOT / 03</span>
+                  </div>
+                  <figcaption>Project screenshot</figcaption>
+                </figure>
+                <h4 id="beacon-robotics-title">Robotics</h4>
+                <!-- EDIT HERE: Write a short Robotics description. -->
+                <p>[Add a short description of Robotics]</p>
+                <div class="beacon-project-full-details">
+                  <div class="beacon-project-field"><h5>Full description</h5><!-- EDIT HERE: Write the full Robotics description. --><p>[Write the full Robotics description]</p></div>
+                  <div class="beacon-project-field"><h5>My role</h5><!-- EDIT HERE: Describe your Robotics role. --><p>[Describe my role in Robotics]</p></div>
+                  <div class="beacon-project-field"><h5>Challenges</h5><!-- EDIT HERE: Describe Robotics challenges. --><p>[Describe the Robotics challenges]</p></div>
+                  <div class="beacon-project-field"><h5>Result</h5><!-- EDIT HERE: Describe the Robotics result. --><p>[Describe the Robotics result]</p></div>
+                  <div class="beacon-project-field"><h5>Reflection</h5><!-- EDIT HERE: Reflect on Robotics. --><p>[Write my Robotics reflection]</p></div>
+                  <div class="beacon-project-field"><h5>Skills</h5><!-- EDIT HERE: List Robotics skills. --><p>[Add skills used in Robotics]</p></div>
+                  <div class="beacon-project-field"><h5>Credits</h5><!-- EDIT HERE: Credit Robotics collaborators or sources. --><p>[Add Robotics credits]</p></div>
+                </div>
+                <a class="beacon-project-link" href="projects.html#robotics">View Robotics <span aria-hidden="true">→</span></a>
+              </section>
+            </div>
             <div class="game-panel-actions">
               <button class="game-panel-primary" type="button" data-game-action="close-genesis-post">Continue exploring</button>
               <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>

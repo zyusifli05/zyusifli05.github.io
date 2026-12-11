@@ -34,6 +34,12 @@ After docking at Technos, release the astronaut and choose **Restore the constel
 
 The three practice labels and editable post copy are in the `technos-post-template` in `about.html`. Change each skill's `<h4>` label and placeholder description there. The constellation examples are generic practice content, not claims about personal skills.
 
+### Beacon project match
+
+After docking at Beacon, release the astronaut and choose **Match project cards** (or press **E**). Flip two cards to find each of the three space-themed pairs. Every match opens a project preview with an illustrated screenshot slot, short-description slot, and a link to its Mission Archive section. The preview's **Continue matching** button starts the next pair; after the third, it activates the shared hologram-to-full-screen post. Matched pairs are saved and can be reopened while the challenge is in progress. The cards and post are keyboard-accessible, and reduced-motion settings shorten the flip and post animations.
+
+Edit the three Beacon project cards in the `beacon-post-template` in `about.html`: each has its own screenshot placeholder, title, short description, full description, role, challenges, result, reflection, skills, credits, and link to `project-1`, `hour-of-code`, or `robotics`. The same template supplies the card-match previews and the final post, so editing its slots updates both. These are temporary slots; no project details or images are invented.
+
 ## Personalize
 
 Search the project for `EDIT HERE` to find the content to replace. Replace bracketed placeholders in the biography and each Mission Archive entry with your own writing and media. Each project has its own fields for description, role, challenges, result, reflection, skills, credits, cover photo and caption, two additional photos and captions, two video slots with captions, and optional links. The portrait setting in `js/main.js` is intentionally empty. When ready, place a portrait in `assets/images/` and set `PORTRAIT_SRC` to its path (for example, `assets/images/profile.jpg`). The astronaut visor uses an upright, cropped copy of that image; its crop can be adjusted at the marked SVG image dimensions in the same file. The Home page also shows the same image as an ordinary profile portrait.
