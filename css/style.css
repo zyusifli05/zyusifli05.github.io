@@ -79,6 +79,32 @@ a:focus-visible, button:focus-visible { outline: 2px solid #e3b18d; outline-offs
 .placeholder-name { color: #ddb18f !important; }
 .profile-preview-copy > p:not(.eyebrow), .about-copy > p:not(.section-index) { max-width: 520px; color: var(--muted); font-size: .94rem; }
 .profile-preview-copy .text-link, .about-copy .text-link { margin-top: 12px; }
+.portfolio-scroll-cue {
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 14px 22px;
+  border-top: 1px solid rgba(203, 160, 127, .18);
+  border-bottom: 1px solid rgba(203, 160, 127, .18);
+  background: linear-gradient(90deg, #0b1020, #11182a 50%, #0b1020);
+  color: #e4b489;
+  font: .62rem var(--mono);
+  letter-spacing: .14em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.portfolio-scroll-cue::before, .portfolio-scroll-cue::after {
+  width: min(12vw, 110px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(226, 164, 112, .48));
+  content: "";
+}
+.portfolio-scroll-cue::after { transform: rotate(180deg); }
+.portfolio-scroll-cue:hover { color: #ffe0bd; }
+.portfolio-scroll-arrow { font-size: 1rem; transition: transform .2s ease; }
+.portfolio-scroll-cue:hover .portfolio-scroll-arrow { transform: translateY(3px); }
 
 .page-main { min-height: calc(100vh - 78px); }
 .page-heading { padding: 82px clamp(22px, 12vw, 180px) 55px; background: #101722; }
@@ -609,10 +635,10 @@ a:focus-visible, button:focus-visible { outline: 2px solid #e3b18d; outline-offs
 }
 .planet-stop:hover:not(:disabled), .planet-stop:focus-visible { border-color: rgba(238, 193, 148, .48); background: rgba(12, 17, 29, .75); }
 .planet-stop:disabled { opacity: .68; cursor: default; }
-.planet-genesis { top: 34%; left: 17%; }
-.planet-technos { top: 16%; left: 38%; }
-.planet-forge { top: 30%; left: 77%; }
-.planet-beacon { top: 66%; left: 84%; }
+.planet-genesis { top: 50%; left: 63.5%; }
+.planet-technos { top: 39%; left: 29.7%; }
+.planet-forge { top: 33%; left: 81.6%; }
+.planet-beacon { top: 82.3%; left: 16.4%; }
 .planet-sphere { position: relative; display: block; width: 65px; aspect-ratio: 1; overflow: hidden; border: 1px solid rgba(231, 220, 207, .58); border-radius: 50%; box-shadow: inset -11px -9px 16px rgba(3, 5, 10, .55), 0 0 20px rgba(123, 147, 195, .08); transition: box-shadow .25s ease, transform .2s ease; }
 .planet-stop:hover:not(:disabled) .planet-sphere { transform: scale(1.08); }
 .planet-sphere::before, .planet-sphere::after, .planet-sphere i { position: absolute; display: block; content: ""; }
@@ -688,10 +714,6 @@ kbd { display: inline-block; min-width: 21px; margin: 0 1px; padding: 1px 5px; b
   .solar-stage { min-height: 700px; height: 700px; }
   .solar-stage::before { inset: 8px; }
   .planet-stop { min-width: 78px; padding: 6px 4px; }
-  .planet-genesis { top: 35%; left: 15%; }
-  .planet-technos { top: 16%; left: 47%; }
-  .planet-forge { top: 36%; left: 83%; }
-  .planet-beacon { top: 65%; left: 79%; }
   .planet-label { font-size: .63rem; }
   .planet-visit-state { font-size: .42rem; }
   .planet-genesis .planet-sphere { width: 55px; }
