@@ -1,7 +1,9 @@
 document.documentElement.classList.add("js");
 
-// EDIT HERE: Set or replace the portrait path here.
+// EDIT HERE: Set the Home profile photo path.
 const PORTRAIT_SRC = "assets/images/profile.jpg";
+// EDIT HERE: Set the photo shown only inside the astronaut's visor.
+const ASTRONAUT_PORTRAIT_SRC = "assets/images/astronaut-portrait.jpeg";
 
 const menuButton = document.querySelector(".menu-toggle");
 const navigation = document.querySelector(".primary-navigation");
@@ -92,7 +94,7 @@ const astronautIllustration = (clipId) => `
         <path d="M180 48 C227 48 260 79 261 117 C262 153 240 178 210 190 L150 190 C120 178 98 153 99 117 C100 79 133 48 180 48 Z" fill="#263544" stroke="#bd865f" stroke-width="6" />
         <path d="M180 66 C222 66 250 83 255 112 L251 147 C246 168 217 181 180 182 C143 181 114 168 109 147 L105 112 C110 83 138 66 180 66 Z" fill="url(#visor-${clipId})" />
         <!-- EDIT HERE: Adjust x, y, width, and height to fine-tune the visor portrait crop. -->
-        <image class="astronaut-portrait" x="105" y="66" width="150" height="116" preserveAspectRatio="xMidYMid slice" clip-path="url(#visor-clip-${clipId})" />
+        <image class="astronaut-portrait" x="105" y="66" width="150" height="116" preserveAspectRatio="xMidYMin slice" clip-path="url(#visor-clip-${clipId})" />
         <path d="M124 99 Q147 76 181 77" fill="none" stroke="#e9f1f3" stroke-linecap="round" stroke-opacity=".58" stroke-width="5" />
         <path d="M220 137 L226 147 L237 152 L226 157 L220 167 L214 157 L203 152 L214 147 Z" fill="#f3f5ef" opacity=".96" />
         <path d="M116 117 Q119 153 147 170" fill="none" stroke="#e2ebef" stroke-linecap="round" stroke-opacity=".28" stroke-width="4" />
@@ -122,24 +124,26 @@ const setAstronautPortrait = (source) => {
   });
 };
 
+const setHomeProfilePhoto = (photo) => {
+  photo.style.display = "block";
+  const placeholder = photo.parentElement.querySelector(".profile-photo-placeholder");
+  if (placeholder) placeholder.hidden = true;
+};
+
+if (ASTRONAUT_PORTRAIT_SRC) {
+  const astronautPortraitCheck = new Image();
+  astronautPortraitCheck.addEventListener("load", () => {
+    setAstronautPortrait(ASTRONAUT_PORTRAIT_SRC);
+  });
+  astronautPortraitCheck.addEventListener("error", () => {
+    console.error(`Could not load astronaut portrait: ${ASTRONAUT_PORTRAIT_SRC}`);
+  });
+  astronautPortraitCheck.src = ASTRONAUT_PORTRAIT_SRC;
+}
+
 if (PORTRAIT_SRC) {
-  const portraitCheck = new Image();
-  portraitCheck.addEventListener("load", () => {
-    setAstronautPortrait(PORTRAIT_SRC);
-    profilePhotos.forEach((photo) => {
-      photo.style.display = "block";
-      const placeholder = photo.parentElement.querySelector(".profile-photo-placeholder");
-      if (placeholder) placeholder.hidden = true;
-    });
-  });
-  portraitCheck.addEventListener("error", () => {
-    profilePhotos.forEach((photo) => {
-      photo.removeAttribute("src");
-      photo.style.display = "none";
-    });
-  });
-  portraitCheck.src = PORTRAIT_SRC;
   profilePhotos.forEach((photo) => {
+    photo.addEventListener("load", () => setHomeProfilePhoto(photo));
     photo.addEventListener("error", () => {
       photo.removeAttribute("src");
       photo.style.display = "none";
@@ -171,6 +175,61 @@ if (menuButton && navigation) {
   window.addEventListener("resize", () => {
     if (window.innerWidth > 560) closeMenu();
   });
+}
+
+if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+  const portfolioRevealTargets = document.querySelectorAll([
+    ".home-quote",
+    ".profile-preview",
+    ".portfolio-scroll-cue",
+    ".hero-copy > *",
+    ".space-art",
+    ".page-heading > *",
+    ".about-feature > *",
+    ".bio-content-heading > *",
+    "#bio-lock-screen > *",
+    ".bio-slot",
+    ".bio-world-database > *",
+    ".bio-record",
+    ".archive-index > *",
+    ".archive-entry-header",
+    ".archive-media > *",
+    ".archive-details > *",
+    ".projects-return",
+    ".site-footer"
+  ].join(","));
+  const portfolioRevealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("is-visible");
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.1, rootMargin: "0px 0px -24px 0px" });
+  const pendingPortfolioRevealTargets = new Set();
+  const observePortfolioTarget = (element) => {
+    if (element.closest("[hidden]")) {
+      pendingPortfolioRevealTargets.add(element);
+      return;
+    }
+    element.classList.add("scroll-reveal");
+    portfolioRevealObserver.observe(element);
+  };
+
+  portfolioRevealTargets.forEach((element) => {
+    observePortfolioTarget(element);
+  });
+
+  if (pendingPortfolioRevealTargets.size) {
+    const hiddenContentObserver = new MutationObserver(() => {
+      pendingPortfolioRevealTargets.forEach((element) => {
+        if (element.closest("[hidden]")) return;
+        pendingPortfolioRevealTargets.delete(element);
+        observePortfolioTarget(element);
+      });
+      if (!pendingPortfolioRevealTargets.size) hiddenContentObserver.disconnect();
+    });
+    hiddenContentObserver.observe(document.body, { attributes: true, attributeFilter: ["hidden"], subtree: true });
+  }
 }
 
 const solarStage = document.querySelector("#solar-stage");
@@ -1803,8 +1862,8 @@ if (solarStage) {
       ? "Activate Beacon archive"
       : "Continue matching";
     beaconMatchStatus.textContent = `${beaconProjectName(projectIndex)} project card revealed.`;
-    announce(`${beaconProjectName(projectIndex)} project card opened with a screenshot slot, description, and Mission Archive link.`);
-    beaconContinueButton.focus();
+    announce(`${beaconProjectName(projectIndex)} project card opened with its video thumbnail, description, and Mission Archive link.`);
+    beaconContinueButton.focus({ preventScroll: true });
   };
 
   const closeBeaconMatchGame = (announcePause = true) => {
@@ -1816,7 +1875,7 @@ if (solarStage) {
     beaconPreviewProject = null;
     beaconMatchDialog.close();
     updateProgress();
-    solarStage.focus();
+    solarStage.focus({ preventScroll: true });
     if (announcePause) announce("Beacon card match paused. Your completed project pairs are saved.");
   };
 
@@ -1844,13 +1903,13 @@ if (solarStage) {
     const firstUnmatchedCard = beaconMemoryGrid.querySelector(
       `.beacon-memory-card:not(.is-matched)`
     );
-    if (firstUnmatchedCard) window.requestAnimationFrame(() => firstUnmatchedCard.focus());
+    if (firstUnmatchedCard) window.requestAnimationFrame(() => firstUnmatchedCard.focus({ preventScroll: true }));
     beaconMatchStatus.textContent = "Find three matching project pairs.";
     announce("Beacon memory match opened. Flip two space cards to reveal each project preview.");
   };
 
   const continueBeaconMatch = () => {
-    if (beaconPreviewProject === null) return;
+    if (!beaconMatchDialog.open || beaconContinueButton.hidden || beaconPreviewProject === null) return;
     beaconPreviewProject = null;
     beaconMatchLocked = false;
     beaconProjectPreviewContent.replaceChildren();
@@ -1864,7 +1923,10 @@ if (solarStage) {
     }
     beaconMatchStatus.textContent = "Choose two more cards to find the next project pair.";
     const nextCard = beaconMemoryGrid.querySelector(".beacon-memory-card:not(.is-matched)");
-    if (nextCard) nextCard.focus();
+    if (nextCard) {
+      nextCard.focus({ preventScroll: true });
+      announce("Continue matching. Choose two more cards to reveal the next project.");
+    }
   };
 
   const flipBeaconCard = (cardButton) => {

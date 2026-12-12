@@ -64,6 +64,12 @@
           </button>
         </div>
         <svg class="solar-orbits" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+          <ellipse cx="500" cy="300" rx="135" ry="74" />
+          <ellipse cx="500" cy="300" rx="235" ry="132" />
+          <ellipse cx="500" cy="300" rx="365" ry="204" />
+          <ellipse cx="500" cy="300" rx="475" ry="274" />
+        </svg>
+        <svg class="solar-sun" viewBox="400 200 200 200" aria-hidden="true">
           <defs>
             <radialGradient id="sun-core-gradient">
               <stop offset="0" stop-color="#16131a" />
@@ -76,13 +82,9 @@
               <stop offset="1" stop-color="#ffe2a8" />
             </radialGradient>
           </defs>
-          <ellipse cx="500" cy="300" rx="135" ry="74" />
-          <ellipse cx="500" cy="300" rx="235" ry="132" />
-          <ellipse cx="500" cy="300" rx="365" ry="204" />
-          <ellipse cx="500" cy="300" rx="475" ry="274" />
           <circle class="sun-halo-disc" cx="500" cy="300" r="60" fill="url(#sun-rim-gradient)" />
-          <circle cx="500" cy="300" r="55" fill="url(#sun-core-gradient)" />
-          <circle class="sun-rim" cx="500" cy="300" r="55" />
+          <path class="sun-core" d="M500 232C508 277 523 292 568 300C523 308 508 323 500 368C492 323 477 308 432 300C477 292 492 277 500 232Z" fill="url(#sun-core-gradient)" />
+          <path class="sun-rim" d="M500 226C509 274 526 291 574 300C526 309 509 326 500 374C491 326 474 309 426 300C474 291 491 274 500 226Z" />
           <path class="sun-glint" d="M500 223v-13m0 180v-13m77-77h13m-180 0h13" />
         </svg>
 
@@ -271,8 +273,8 @@
                   <p id="finale-future-goal">My primary goal is to pursue a career combining electrical engineering with my passion for physics and astronomy. I aspire to contribute to advanced technologies used in space exploration, particularly satellite systems, spacecraft electronics, and scientific instrumentation.</p>
                 </section>
                 <nav class="finale-project-links" aria-label="Explore portfolio projects">
-                  <a href="projects.html#project-1">Project 1 <span aria-hidden="true">→</span></a>
-                  <a href="projects.html#hour-of-code">Hour of Code <span aria-hidden="true">→</span></a>
+                  <a href="projects.html#project-1">Construction of Logic Gates <span aria-hidden="true">→</span></a>
+                  <a href="projects.html#hour-of-code">Hour of AI <span aria-hidden="true">→</span></a>
                   <a href="projects.html#robotics">Robotics <span aria-hidden="true">→</span></a>
                 </nav>
                 <div class="finale-actions">
@@ -301,9 +303,9 @@
             <p class="game-panel-kicker">GENESIS / PLANET POST</p>
             <h3 id="planet-post-title">First light on Genesis</h3>
             <section>
-              <h4>My bio</h4>
-              <!-- EDIT HERE: Write a short bio for the Genesis post. -->
-              <p>I am an Electrical Engineering student with a deep passion for physics, scientific discovery, and the technology that helps us understand the universe. I created this portfolio as my Project 4 for SITE 1101.</p>
+              <h4>My course</h4>
+              <!-- EDIT HERE: Update your course information. -->
+              <p>I am taking SITE 1101, Principles of Information Systems.</p>
             </section>
             <section>
               <h4>My interests</h4>
@@ -400,8 +402,8 @@
                 <div class="beacon-project-preview-empty" id="beacon-project-preview-empty">
                   <span class="beacon-preview-orbit" aria-hidden="true"></span>
                   <p class="game-panel-kicker">PROJECT SIGNAL</p>
-                  <h4>A project card will appear here.</h4>
-                  <p>Match a pair to reveal its screenshot, short description, and Mission Archive link.</p>
+                  <h4>A new project signal is waiting.</h4>
+                  <p>Match a pair to open its video thumbnail, summary, and Mission Archive link.</p>
                 </div>
                 <div class="beacon-project-preview-content" id="beacon-project-preview-content" aria-live="polite" hidden></div>
                 <button class="game-panel-primary beacon-continue-button" id="beacon-continue-button" type="button" data-game-action="continue-beacon-match" hidden>Continue matching</button>
@@ -420,68 +422,66 @@
             <div class="beacon-project-post-grid">
               <section class="beacon-project-card" data-beacon-project="0" aria-labelledby="beacon-project-1-title">
                 <figure class="beacon-project-figure">
-                  <!-- EDIT HERE: Replace the illustrated placeholder with the Project 1 screenshot. -->
-                  <div class="beacon-screenshot-placeholder beacon-screenshot-one" role="img" aria-label="Illustrated placeholder for the Project 1 screenshot">
-                    <span class="beacon-screen-orbit"></span><span class="beacon-screen-symbol">✦</span><span class="beacon-screen-label">SCREENSHOT SLOT / 01</span>
-                  </div>
-                  <figcaption>Project screenshot</figcaption>
+                  <a class="beacon-screenshot-link" href="https://youtu.be/KhctQZy1UAA?feature=shared" target="_blank" rel="noopener noreferrer" aria-label="Watch Construction of Logic Gates on YouTube">
+                    <img class="beacon-screenshot" src="assets/images/project-logic-gates.jpg" alt="Video thumbnail for Construction of Logic Gates" loading="lazy" decoding="async">
+                    <span class="video-play" aria-hidden="true">▶</span>
+                  </a>
+                  <figcaption><a href="https://youtu.be/KhctQZy1UAA?feature=shared" target="_blank" rel="noopener noreferrer">Watch project video on YouTube <span aria-hidden="true">↗</span></a></figcaption>
                 </figure>
-                <!-- EDIT HERE: Replace this title with the title in the Mission Archive. -->
-                <h4 id="beacon-project-1-title">[Project 1 title]</h4>
-                <!-- EDIT HERE: Write a short Project 1 description. -->
-                <p>[Add a short description of Project 1]</p>
+                <!-- EDIT HERE: Update this title to match the Mission Archive. -->
+                <h4 id="beacon-project-1-title">Construction of Logic Gates</h4>
+                <!-- EDIT HERE: Update the short Project 1 description. -->
+                <p>Our four-person team built NOT, AND, and OR gates and demonstrated how these basic operations form the building blocks of digital logic.</p>
                 <div class="beacon-project-full-details">
-                  <div class="beacon-project-field"><h5>Full description</h5><!-- EDIT HERE: Write the full Project 1 description. --><p>[Write the full Project 1 description]</p></div>
-                  <div class="beacon-project-field"><h5>My role</h5><!-- EDIT HERE: Describe your role in Project 1. --><p>[Describe my role in Project 1]</p></div>
-                  <div class="beacon-project-field"><h5>Challenges</h5><!-- EDIT HERE: Describe Project 1 challenges. --><p>[Describe the challenges in Project 1]</p></div>
-                  <div class="beacon-project-field"><h5>Result</h5><!-- EDIT HERE: Describe the Project 1 result. --><p>[Describe the Project 1 result]</p></div>
-                  <div class="beacon-project-field"><h5>Reflection</h5><!-- EDIT HERE: Reflect on Project 1. --><p>[Write my Project 1 reflection]</p></div>
-                  <div class="beacon-project-field"><h5>Skills</h5><!-- EDIT HERE: List Project 1 skills. --><p>[Add skills used in Project 1]</p></div>
-                  <div class="beacon-project-field"><h5>Credits</h5><!-- EDIT HERE: Credit Project 1 collaborators or sources. --><p>[Add Project 1 credits]</p></div>
+                  <div class="beacon-project-field"><h5>Full description</h5><!-- EDIT HERE: Update the full Project 1 description. --><p>Our team of four built the basic logic gates (NOT, AND, and OR) and recorded a video explaining and demonstrating each one. We worked in collaboration with Group 3. The project introduced us to the building blocks of digital logic, which underlie how every computer processes information.</p></div>
+                  <div class="beacon-project-field"><h5>My role</h5><!-- EDIT HERE: Update your role in Project 1. --><p>I was responsible for constructing the OR gate. I also contributed to the shared work of our team, which divided the tasks equally at 25% each.</p></div>
+                  <div class="beacon-project-field"><h5>Challenges</h5><!-- EDIT HERE: Update the Project 1 challenges. --><p>Each of us built a different gate, so we had to coordinate our work and present it clearly in a single video. I also had to understand exactly how the OR gate behaves for every combination of inputs so I could build it correctly and explain it.</p></div>
+                  <div class="beacon-project-field"><h5>Result</h5><!-- EDIT HERE: Update the Project 1 result. --><p>We completed all three gates and documented them in a video. Together, they showed how simple logical operations can be built up from basic components.</p></div>
+                  <div class="beacon-project-field"><h5>Reflection</h5><!-- EDIT HERE: Update your Project 1 reflection. --><p>This project gave me a solid understanding of digital logic. It showed me that complex systems are made of very simple parts, and that clear division of work makes a team project run smoothly.</p></div>
+                  <div class="beacon-project-field"><h5>Skills</h5><!-- EDIT HERE: Update the Project 1 skills. --><p>Digital logic fundamentals · Logical reasoning · Teamwork · Collaboration with another group · Technical documentation</p></div>
+                  <div class="beacon-project-field"><h5>Credits</h5><!-- EDIT HERE: Update Project 1 collaborator information. --><p>Four-person team; collaborated with Group 3. Each team member contributed equally (25%).</p></div>
                 </div>
-                <a class="beacon-project-link" href="projects.html#project-1">View Project 1 <span aria-hidden="true">→</span></a>
+                <a class="beacon-project-link" href="projects.html#project-1">View Construction of Logic Gates <span aria-hidden="true">→</span></a>
               </section>
-              <section class="beacon-project-card" data-beacon-project="1" aria-labelledby="beacon-hour-of-code-title">
+              <section class="beacon-project-card" data-beacon-project="1" aria-labelledby="beacon-hour-of-ai-title">
                 <figure class="beacon-project-figure">
-                  <!-- EDIT HERE: Replace the illustrated placeholder with the Hour of Code screenshot. -->
-                  <div class="beacon-screenshot-placeholder beacon-screenshot-two" role="img" aria-label="Illustrated placeholder for the Hour of Code screenshot">
-                    <span class="beacon-screen-orbit"></span><span class="beacon-screen-symbol">☄</span><span class="beacon-screen-label">SCREENSHOT SLOT / 02</span>
-                  </div>
-                  <figcaption>Project screenshot</figcaption>
+                  <a class="beacon-screenshot-link" href="https://youtu.be/O4Ov0KWldIw?si=4WznE3Hi7jaREaVJ" target="_blank" rel="noopener noreferrer" aria-label="Watch Hour of AI on YouTube">
+                    <img class="beacon-screenshot" src="assets/images/project-hour-of-ai.jpg" alt="Video thumbnail for Hour of AI" loading="lazy" decoding="async">
+                    <span class="video-play" aria-hidden="true">▶</span>
+                  </a>
+                  <figcaption><a href="https://youtu.be/O4Ov0KWldIw?si=4WznE3Hi7jaREaVJ" target="_blank" rel="noopener noreferrer">Watch project video on YouTube <span aria-hidden="true">↗</span></a></figcaption>
                 </figure>
-                <h4 id="beacon-hour-of-code-title">Hour of Code</h4>
-                <!-- EDIT HERE: Write a short Hour of Code description. -->
-                <p>[Add a short description of Hour of Code]</p>
+                <h4 id="beacon-hour-of-ai-title">Hour of AI</h4>
+                <!-- EDIT HERE: Update the short Hour of AI description. -->
+                <p>We taught 12 children at Ümid Yeri shelter in Binə, Baku, about algorithms through MakeCode Bug Arena and a hands-on robot-command game.</p>
                 <div class="beacon-project-full-details">
-                  <div class="beacon-project-field"><h5>Full description</h5><!-- EDIT HERE: Write the full Hour of Code description. --><p>[Write the full Hour of Code description]</p></div>
-                  <div class="beacon-project-field"><h5>My role</h5><!-- EDIT HERE: Describe your Hour of Code role. --><p>[Describe my role in Hour of Code]</p></div>
-                  <div class="beacon-project-field"><h5>Challenges</h5><!-- EDIT HERE: Describe Hour of Code challenges. --><p>[Describe the Hour of Code challenges]</p></div>
-                  <div class="beacon-project-field"><h5>Result</h5><!-- EDIT HERE: Describe the Hour of Code result. --><p>[Describe the Hour of Code result]</p></div>
-                  <div class="beacon-project-field"><h5>Reflection</h5><!-- EDIT HERE: Reflect on Hour of Code. --><p>[Write my Hour of Code reflection]</p></div>
-                  <div class="beacon-project-field"><h5>Skills</h5><!-- EDIT HERE: List Hour of Code skills. --><p>[Add skills used in Hour of Code]</p></div>
-                  <div class="beacon-project-field"><h5>Credits</h5><!-- EDIT HERE: Credit Hour of Code collaborators or sources. --><p>[Add Hour of Code credits]</p></div>
+                  <div class="beacon-project-field"><h5>Full description</h5><!-- EDIT HERE: Update the full Hour of AI description. --><p>Our team visited the Ümid Yeri shelter in Binə, Baku, a home for children without parental care. There, we taught an interactive lesson on algorithms to 12 children aged roughly 10–15. The lesson included a MakeCode Bug Arena activity and a game in which one child acted as a robot while the others guided them with step-by-step commands. At the end, we gave each child a small gift and a certificate with their name on it.</p></div>
+                  <div class="beacon-project-field"><h5>My role</h5><!-- EDIT HERE: Update your Hour of AI role. --><p>I helped modify and adapt the lesson presentation and presented part of the slides. I taught the children how Bug Arena (MakeCode) works, and I brought gifts for them: pencils, clay, and candies.</p></div>
+                  <div class="beacon-project-field"><h5>Challenges</h5><!-- EDIT HERE: Update the Hour of AI challenges. --><p>The children were of different ages, so the material had to be simple enough for everyone while still being interesting. We also had to keep a group of twelve engaged. We solved this by splitting into small groups of three or four children, so each of us could give individual attention and explain the steps one at a time.</p></div>
+                  <div class="beacon-project-field"><h5>Result</h5><!-- EDIT HERE: Update the Hour of AI result. --><p>All 12 children took part with enthusiasm. They joined the discussions, answered questions, and shared things about themselves. Each child left with a personalized certificate and a gift.</p></div>
+                  <div class="beacon-project-field"><h5>Reflection</h5><!-- EDIT HERE: Update your Hour of AI reflection. --><p>This was the most meaningful project for me. It showed me that explaining a concept simply is one of the best ways to understand it, and that a small gesture, such as sharing knowledge or bringing a little joy, can make a real difference in someone's day.</p></div>
+                  <div class="beacon-project-field"><h5>Skills</h5><!-- EDIT HERE: Update the Hour of AI skills. --><p>Teaching and public speaking · Presentation design · Communication with children · Community engagement · Teamwork · Adaptability</p></div>
                 </div>
-                <a class="beacon-project-link" href="projects.html#hour-of-code">View Hour of Code <span aria-hidden="true">→</span></a>
+                <a class="beacon-project-link" href="projects.html#hour-of-code">View Hour of AI <span aria-hidden="true">→</span></a>
               </section>
               <section class="beacon-project-card" data-beacon-project="2" aria-labelledby="beacon-robotics-title">
                 <figure class="beacon-project-figure">
-                  <!-- EDIT HERE: Replace the illustrated placeholder with the Robotics screenshot. -->
-                  <div class="beacon-screenshot-placeholder beacon-screenshot-three" role="img" aria-label="Illustrated placeholder for the Robotics screenshot">
-                    <span class="beacon-screen-orbit"></span><span class="beacon-screen-symbol">◉</span><span class="beacon-screen-label">SCREENSHOT SLOT / 03</span>
-                  </div>
-                  <figcaption>Project screenshot</figcaption>
+                  <a class="beacon-screenshot-link" href="https://youtu.be/9oQDTc0QaIs?si=AozUACHeIMrDuL2Y" target="_blank" rel="noopener noreferrer" aria-label="Watch Robotics on YouTube">
+                    <img class="beacon-screenshot" src="assets/images/project-robotics.jpg" alt="Video thumbnail for Robotics" loading="lazy" decoding="async">
+                    <span class="video-play" aria-hidden="true">▶</span>
+                  </a>
+                  <figcaption><a href="https://youtu.be/9oQDTc0QaIs?si=AozUACHeIMrDuL2Y" target="_blank" rel="noopener noreferrer">Watch project video on YouTube <span aria-hidden="true">↗</span></a></figcaption>
                 </figure>
                 <h4 id="beacon-robotics-title">Robotics</h4>
-                <!-- EDIT HERE: Write a short Robotics description. -->
-                <p>[Add a short description of Robotics]</p>
+                <!-- EDIT HERE: Update the short Robotics description. -->
+                <p>We programmed a MakeCode robot to follow simple and complex paths using PID control, automatic light-sensor calibration, and line-recovery behavior.</p>
                 <div class="beacon-project-full-details">
-                  <div class="beacon-project-field"><h5>Full description</h5><!-- EDIT HERE: Write the full Robotics description. --><p>[Write the full Robotics description]</p></div>
-                  <div class="beacon-project-field"><h5>My role</h5><!-- EDIT HERE: Describe your Robotics role. --><p>[Describe my role in Robotics]</p></div>
-                  <div class="beacon-project-field"><h5>Challenges</h5><!-- EDIT HERE: Describe Robotics challenges. --><p>[Describe the Robotics challenges]</p></div>
-                  <div class="beacon-project-field"><h5>Result</h5><!-- EDIT HERE: Describe the Robotics result. --><p>[Describe the Robotics result]</p></div>
-                  <div class="beacon-project-field"><h5>Reflection</h5><!-- EDIT HERE: Reflect on Robotics. --><p>[Write my Robotics reflection]</p></div>
-                  <div class="beacon-project-field"><h5>Skills</h5><!-- EDIT HERE: List Robotics skills. --><p>[Add skills used in Robotics]</p></div>
-                  <div class="beacon-project-field"><h5>Credits</h5><!-- EDIT HERE: Credit Robotics collaborators or sources. --><p>[Add Robotics credits]</p></div>
+                  <div class="beacon-project-field"><h5>Full description</h5><!-- EDIT HERE: Update the full Robotics description. --><p>Our team programmed a robot in MakeCode to follow both simple and complex pathways. The code used PID control for smooth, stable line following and calibrated its light sensor automatically. It also included a recovery routine that let the robot search for the line again after a sharp corner or dead end. We documented how the project and code work in a video.</p></div>
+                  <div class="beacon-project-field"><h5>My role</h5><!-- EDIT HERE: Update your Robotics role. --><p>I wrote and finalized the code for the robot. I monitored how it moved along the pathways and identified problems in both the code and its movement during testing.</p></div>
+                  <div class="beacon-project-field"><h5>Challenges</h5><!-- EDIT HERE: Update the Robotics challenges. --><p>Lab access was very limited. Our first lab session was canceled and rescheduled; the rescheduled session was also canceled because of electricity and internet problems, so we had only two lab visits. During final testing, only a few robots were working, and ours ran out of battery several times. We had to share one working robot with another group, and in the end even that robot stopped connecting to our device.</p></div>
+                  <div class="beacon-project-field"><h5>Result</h5><!-- EDIT HERE: Update the Robotics result. --><p>Despite these limits, we tested the code successfully on both the simple and the complex pathways. We could not verify every aspect of the final code, and our deadline was extended to the 29th.</p></div>
+                  <div class="beacon-project-field"><h5>Reflection</h5><!-- EDIT HERE: Update your Robotics reflection. --><p>This project taught me that real engineering involves patience, careful testing, and problem-solving under imperfect conditions. Writing the code was only part of the work. Watching the robot, finding where it went wrong, and improving the code were just as important. It also taught me to use limited time and equipment wisely.</p></div>
+                  <div class="beacon-project-field"><h5>Skills</h5><!-- EDIT HERE: Update the Robotics skills. --><p>Programming in MakeCode (TypeScript) · PID control and sensor calibration · Testing and debugging · Problem-solving under constraints · Teamwork · Time management</p></div>
                 </div>
                 <a class="beacon-project-link" href="projects.html#robotics">View Robotics <span aria-hidden="true">→</span></a>
               </section>
@@ -593,19 +593,19 @@
     </section>
 
     <section class="about-feature section-wrap" id="mission" aria-labelledby="bio-title">
-      <div class="about-character-card">
-        <div class="astronaut-mount astronaut-about" data-astronaut aria-hidden="true"></div>
-        <span class="profile-frame-index" aria-hidden="true">PORTRAIT / 01</span>
-        <span class="visual-caption">VISOR STUDY · FIRST LIGHT</span>
-      </div>
+      <figure class="about-character-figure">
+        <div class="about-character-card">
+          <div class="astronaut-mount astronaut-about" data-astronaut aria-hidden="true"></div>
+          <span class="profile-frame-index" aria-hidden="true">PORTRAIT / 01</span>
+        </div>
+        <figcaption class="visual-caption">VISOR STUDY · FIRST LIGHT</figcaption>
+      </figure>
       <div class="about-copy">
         <p class="section-index">01 <span>/</span> PROFILE</p>
         <h2 id="bio-title">The person<br>behind the work.</h2>
-        <!-- EDIT HERE: Add your name and a short introduction. -->
+        <!-- EDIT HERE: Update your name and profile links. -->
         <p class="placeholder-name">Zeynab Yusifli</p>
-        <p>I am an Electrical Engineering student with a deep passion for physics, scientific discovery, and the technology that helps us understand the universe.</p>
         <a class="text-link" href="https://github.com/zyusifli05" target="_blank" rel="noopener noreferrer">GitHub profile (@zyusifli05) <span aria-hidden="true">↗</span></a>
-        <p class="bio-footnote">Additional biography sections remain editable as your experience grows.</p>
       </div>
     </section>
 
@@ -613,7 +613,7 @@
       <div class="bio-content-heading">
         <p class="section-index">02 <span>/</span> BIOGRAPHY</p>
         <h2 id="biography-title">Personal<br><span>database.</span></h2>
-        <p>Collected planet records and editable biography slots live here. The database can be opened through exploration or directly.</p>
+        <p>This archive brings together my background, education, qualifications, and recovered planet records.</p>
         <button class="button button-primary bio-return-button" id="bio-return-to-game" type="button" data-game-action="return-journey" hidden>Return to the game</button>
       </div>
 
@@ -635,17 +635,57 @@
           <section class="bio-slot" aria-labelledby="background-title">
             <h3 id="background-title">Background</h3>
             <!-- EDIT HERE: Write about your background. -->
-            <p>“Somewhere, something incredible is waiting to be known” — Carl Sagan. I am currently a first-year bachelor's student in Electrical Engineering, developing a foundation in mathematics, electronics, and engineering principles. I have had the opportunity to work on three projects that allowed me to apply theoretical knowledge to practical challenges. These experiences helped me develop my technical abilities, strengthen my problem-solving skills, and gain valuable communication abilities.</p>
+            <p>I am currently a first-year bachelor's student in Electrical Engineering, developing a foundation in mathematics, electronics, and engineering principles. I have had the opportunity to work on three projects that allowed me to apply theoretical knowledge to practical challenges. These experiences helped me develop my technical abilities, strengthen my problem-solving skills, and gain valuable communication abilities.</p>
           </section>
-          <section class="bio-slot" aria-labelledby="education-title">
+          <section class="bio-slot bio-education" aria-labelledby="education-title">
             <h3 id="education-title">Education</h3>
-            <!-- EDIT HERE: Add your education. -->
-            <p>ADA School graduate (GPA 3.7). Currently a first-year bachelor's student in Electrical Engineering.</p>
+            <!-- EDIT HERE: Update your education timeline. -->
+            <ol class="education-timeline">
+              <li>
+                <div class="education-timeline-date"><time datetime="2015">2015</time><span aria-hidden="true">—</span><time datetime="2024">2024</time></div>
+                <div class="education-timeline-entry">
+                  <h4>Baku Modern Educational Complex (BMEC)</h4>
+                  <p>Red diploma</p>
+                </div>
+              </li>
+              <li>
+                <div class="education-timeline-date"><time datetime="2024">2024</time><span aria-hidden="true">—</span><time datetime="2026">2026</time></div>
+                <div class="education-timeline-entry">
+                  <h4>ADA School</h4>
+                  <p>GPA 3.7</p>
+                </div>
+              </li>
+              <li>
+                <div class="education-timeline-date"><time datetime="2026">2026</time><span aria-hidden="true">—</span><time datetime="2030">2030</time></div>
+                <div class="education-timeline-entry">
+                  <h4>ADA University</h4>
+                  <p>BSEEE</p>
+                </div>
+              </li>
+            </ol>
           </section>
-          <section class="bio-slot" aria-labelledby="qualifications-title">
+          <section class="bio-slot bio-qualifications" aria-labelledby="qualifications-title">
             <h3 id="qualifications-title">Qualifications</h3>
-            <!-- EDIT HERE: List your qualifications. -->
-            <p>English (C2), Russian (C2), German (A2), Turkish (B1), and native Azerbaijani. Attended Arduino programming courses.</p>
+            <!-- EDIT HERE: Update language levels, test scores, and courses. -->
+            <div class="qualification-groups">
+              <section class="qualification-group" aria-labelledby="languages-title">
+                <h4 id="languages-title">Languages</h4>
+                <ul class="qualification-list">
+                  <li><span>English</span><strong>C2</strong></li>
+                  <li><span>Russian</span><strong>C2</strong></li>
+                  <li><span>German</span><strong>A2</strong></li>
+                  <li><span>Turkish</span><strong>B1</strong></li>
+                  <li><span>Azerbaijani</span><strong>Native</strong></li>
+                </ul>
+              </section>
+              <section class="qualification-group" aria-labelledby="certifications-title">
+                <h4 id="certifications-title">Tests &amp; courses</h4>
+                <ul class="qualification-list">
+                  <li><span>IELTS</span><strong>8</strong></li>
+                  <li><span>Arduino programming</span><strong>Course</strong></li>
+                </ul>
+              </section>
+            </div>
           </section>
           <section class="bio-slot bio-future" aria-labelledby="future-goal-title">
             <h3 id="future-goal-title">A future goal</h3>
