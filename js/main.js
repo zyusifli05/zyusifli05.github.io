@@ -389,14 +389,15 @@ if (solarStage) {
   let genesisDisplayedSeconds = -1;
   let genesisAsteroids = [];
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const genesisLandingEntryDelay = reducedMotion ? 100 : 1450;
-  const genesisPostApproachDuration = reducedMotion ? 100 : 1250;
-  const genesisPostLoadingDuration = reducedMotion ? 100 : 1300;
-  const genesisPostHologramDuration = reducedMotion ? 100 : 1750;
-  const genesisPostExpandDuration = reducedMotion ? 100 : 1550;
-  const flightDuration = reducedMotion ? 0 : 920;
-  const astronautReleaseLaunchDuration = reducedMotion ? 1 : 340;
-  const astronautReleaseFlightDuration = reducedMotion ? 1 : 1080;
+  const compactGameMotion = window.matchMedia("(max-width: 700px), (pointer: coarse)").matches;
+  const genesisLandingEntryDelay = reducedMotion ? 100 : compactGameMotion ? 180 : 1450;
+  const genesisPostApproachDuration = reducedMotion ? 100 : compactGameMotion ? 260 : 1250;
+  const genesisPostLoadingDuration = reducedMotion ? 100 : compactGameMotion ? 220 : 1300;
+  const genesisPostHologramDuration = reducedMotion ? 100 : compactGameMotion ? 320 : 1750;
+  const genesisPostExpandDuration = reducedMotion ? 100 : compactGameMotion ? 360 : 1550;
+  const flightDuration = reducedMotion ? 0 : compactGameMotion ? 520 : 920;
+  const astronautReleaseLaunchDuration = reducedMotion ? 1 : compactGameMotion ? 240 : 340;
+  const astronautReleaseFlightDuration = reducedMotion ? 1 : compactGameMotion ? 620 : 1080;
 
   const closeUpId = `astronaut-${astronautId++}`;
   const playerId = `astronaut-${astronautId++}`;
