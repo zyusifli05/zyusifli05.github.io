@@ -185,7 +185,13 @@ if (solarStage) {
   const touchReturnButton = document.querySelector('[data-game-action="return-ship"]');
   const resumeButton = document.querySelector('[data-game-action="resume"]');
   const resetButton = document.querySelector('[data-game-action="reset"]');
+  const releaseAstronautButton = document.querySelector("#game-release-astronaut");
   const biography = document.querySelector("#biography");
+  const biographyLockScreen = document.querySelector("#bio-lock-screen");
+  const biographyDatabase = document.querySelector("#bio-database");
+  const biographyWorldRecords = document.querySelector("#bio-world-records");
+  const biographyUnlockButton = document.querySelector("#bio-unlock-database");
+  const bioReturnButton = document.querySelector("#bio-return-to-game");
   const genesisField = document.querySelector("#genesis-asteroid-field");
   const genesisLandingScene = document.querySelector("#genesis-landing-scene");
   const genesisLandingCaption = document.querySelector("#genesis-landing-caption");
@@ -262,6 +268,7 @@ if (solarStage) {
     forgeApproached: false,
     forgeCodeSolved: false,
     forgePostActivated: false,
+    databaseUnlocked: false,
     starIgnited: false
   };
   let storageAvailable = true;
@@ -372,6 +379,7 @@ if (solarStage) {
         savedProgress.forgeApproached = parsed.forgeApproached === true;
         savedProgress.forgeCodeSolved = parsed.forgeCodeSolved === true;
         savedProgress.forgePostActivated = parsed.forgePostActivated === true;
+        savedProgress.databaseUnlocked = parsed.databaseUnlocked === true;
         savedProgress.starIgnited = parsed.starIgnited === true;
       }
     }
@@ -389,6 +397,64 @@ if (solarStage) {
     savedProgress.forgePostActivated,
     savedProgress.beaconPostActivated
   ].filter(Boolean).length;
+
+  const cleanBiographyClone = (element) => {
+    element.querySelectorAll("[id], [aria-labelledby]").forEach((node) => {
+      node.removeAttribute("id");
+      node.removeAttribute("aria-labelledby");
+    });
+    return element;
+  };
+
+  const renderBiographyRecords = () => {
+    const records = [
+      { key: "genesis", template: genesisPostTemplate, label: "Genesis · Personal story" },
+      { key: "technos", template: technosPostTemplate, label: "Technos · Skills" },
+      { key: "forge-prime", template: forgePostTemplate, label: "Forge Prime · Contact" },
+      { key: "beacon", template: beaconPostTemplate, label: "Beacon · Projects" }
+    ];
+    const renderedRecords = records.map(({ key, template, label }) => {
+      const source = template.content.querySelector("article");
+      const record = document.createElement("article");
+      record.className = `bio-world-record bio-record-${key}`;
+
+      const kicker = document.createElement("p");
+      kicker.className = "bio-record-kicker";
+      kicker.textContent = `RECOVERED RECORD / ${key.toUpperCase()}`;
+      const heading = document.createElement("h3");
+      heading.textContent = `${label} — ${source.querySelector("h3").textContent.trim()}`;
+      record.append(kicker, heading);
+
+      if (key === "beacon") {
+        source.querySelectorAll(".beacon-project-card").forEach((project) => {
+          const copy = cleanBiographyClone(project.cloneNode(true));
+          copy.className = "bio-record-project";
+          copy.removeAttribute("aria-labelledby");
+          copy.removeAttribute("data-beacon-project");
+          copy.querySelector("figure")?.remove();
+          record.append(copy);
+        });
+      } else {
+        [...source.children]
+          .filter((child) => child.tagName === "SECTION")
+          .forEach((section) => {
+            const copy = cleanBiographyClone(section.cloneNode(true));
+            copy.classList.add("bio-record-field");
+            record.append(copy);
+          });
+      }
+      return record;
+    });
+    biographyWorldRecords.replaceChildren(...renderedRecords);
+  };
+
+  const updateBiographyAccess = () => {
+    if (!biographyLockScreen || !biographyDatabase || !biographyWorldRecords) return;
+    const unlocked = savedProgress.databaseUnlocked || completedWorldCount() === planets.size;
+    biographyLockScreen.hidden = unlocked;
+    biographyDatabase.hidden = !unlocked;
+    if (unlocked && biographyWorldRecords.childElementCount === 0) renderBiographyRecords();
+  };
 
   const addFinalePrompt = (root) => {
     if (completedWorldCount() !== planets.size || savedProgress.starIgnited) return;
@@ -580,7 +646,19 @@ if (solarStage) {
     const count = savedProgress.visited.length;
     progressStatus.textContent = `${count} of 4 worlds visited.${storageMessage}`;
     resumeButton.hidden = !savedProgress.started;
-    resetButton.disabled = !savedProgress.started && count === 0;
+    resetButton.disabled = !savedProgress.started && count === 0 && !savedProgress.databaseUnlocked;
+    releaseAstronautButton.hidden = phase !== "docked";
+    immersiveExitButton.hidden = !document.body.classList.contains("game-immersive")
+      || !["start", "ship"].includes(phase);
+    if (phase === "docked" && currentPlanet) {
+      const planetName = planets.get(currentPlanet).name;
+      releaseAstronautButton.setAttribute(
+        "aria-label",
+        currentPlanet === "genesis"
+          ? "Release astronaut to enter the Genesis asteroid field"
+          : `Release astronaut on ${planetName}`
+      );
+    }
 
     planetStops.forEach((stop) => {
       const key = stop.dataset.planet;
@@ -621,6 +699,7 @@ if (solarStage) {
       ship.style.left = "50%";
       ship.style.top = "50%";
     }
+    updateBiographyAccess();
     syncAudioLayers();
   };
 
@@ -694,17 +773,16 @@ if (solarStage) {
   const showDockPanel = (focus) => {
     const planet = planets.get(currentPlanet);
     const arrivalPrompt = currentPlanet === "genesis"
-      ? "Fly through the asteroid field for about 20 seconds to land and read the Genesis post."
-      : planet.description;
-    const releaseLabel = currentPlanet === "genesis" ? "Enter asteroid field" : "Release astronaut";
+      ? "Release the astronaut from the upper-corner control to enter the asteroid field and reach the Genesis post."
+      : `Release the astronaut from the upper-corner control to explore ${planet.name}.`;
     showPanel(`
       <p class="game-panel-kicker">DOCKING COMPLETE</p>
       <h3 id="game-panel-title">${planet.name}</h3>
       <p>${arrivalPrompt}</p>
       <div class="game-panel-actions">
-        <button class="game-panel-primary" type="button" data-game-action="release">${releaseLabel}</button>
         <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
-      </div>`, focus ? '[data-game-action="release"]' : undefined);
+      </div>`);
+    if (focus) window.requestAnimationFrame(() => releaseAstronautButton.focus());
   };
 
   const showPlanetPanel = (focus) => {
@@ -1369,12 +1447,47 @@ if (solarStage) {
     technosPreviewLine = null;
     technosConstellationSky.replaceChildren();
 
+    const distantStars = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    distantStars.setAttribute("class", "technos-sky-stars");
+    distantStars.setAttribute("aria-hidden", "true");
+    for (let index = 0; index < 76; index += 1) {
+      const star = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      star.setAttribute("cx", `${(index * 137 + 59) % 1000}`);
+      star.setAttribute("cy", `${(index * 83 + 31) % 520}`);
+      star.setAttribute("r", index % 11 === 0 ? "2.1" : index % 4 === 0 ? "1.4" : "0.9");
+      star.setAttribute("class", index % 11 === 0 ? "is-bright" : "");
+      distantStars.append(star);
+    }
+    technosConstellationSky.append(distantStars);
+
+    const nebulaTrail = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    nebulaTrail.setAttribute("class", "technos-nebula-trail");
+    nebulaTrail.setAttribute("d", "M28 428 C192 252 309 460 475 281 S744 94 972 204");
+    technosConstellationSky.append(nebulaTrail);
+
     technosConstellations.forEach((shape, shapeIndex) => {
       const completed = savedProgress.technosConstellations.includes(shapeIndex);
       const current = shapeIndex === technosChallengeShape && nextIndex >= 0;
       const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
       group.setAttribute("class", `technos-constellation${completed ? " is-complete" : current ? " is-current" : " is-dimmed"}`);
       group.setAttribute("data-shape-index", `${shapeIndex}`);
+
+      const bounds = shape.nodes.reduce((result, point) => ({
+        minX: Math.min(result.minX, point.x),
+        maxX: Math.max(result.maxX, point.x),
+        minY: Math.min(result.minY, point.y),
+        maxY: Math.max(result.maxY, point.y)
+      }), { minX: 1000, maxX: 0, minY: 520, maxY: 0 });
+      const centerX = (bounds.minX + bounds.maxX) / 2;
+      const centerY = (bounds.minY + bounds.maxY) / 2;
+      const orbit = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+      orbit.setAttribute("class", "technos-constellation-orbit");
+      orbit.setAttribute("cx", `${centerX}`);
+      orbit.setAttribute("cy", `${centerY}`);
+      orbit.setAttribute("rx", `${(bounds.maxX - bounds.minX) / 2 + 72}`);
+      orbit.setAttribute("ry", `${(bounds.maxY - bounds.minY) / 2 + 60}`);
+      orbit.setAttribute("transform", `rotate(-12 ${centerX} ${centerY})`);
+      group.append(orbit);
 
       shape.order.slice(1).forEach((endIndex, routeIndex) => {
         const start = shape.nodes[shape.order[routeIndex]];
@@ -1406,18 +1519,32 @@ if (solarStage) {
 
         const glow = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         glow.setAttribute("class", "technos-star-glow");
-        glow.setAttribute("r", "24");
+        glow.setAttribute("r", "27");
+        const halo = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        halo.setAttribute("class", "technos-star-halo");
+        halo.setAttribute("r", "19");
+        const rays = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        rays.setAttribute("class", "technos-star-rays");
+        rays.setAttribute("d", "M0-39v9m0 60v9m-39-39h9m60 0h9m-36.5-27.5 6.4 6.4m42.4 42.4 6.4 6.4m-55.2 0 6.4-6.4m42.4-42.4 6.4-6.4");
         const center = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         center.setAttribute("class", "technos-star-center");
-        center.setAttribute("r", "15");
+        center.setAttribute("r", "14");
         const glyph = document.createElementNS("http://www.w3.org/2000/svg", "path");
         glyph.setAttribute("class", "technos-star-glyph");
         glyph.setAttribute("d", "M0-10 2.8-3.1 10-2.4 4.5 2.2 6.2 9.5 0 5.5-6.2 9.5-4.5 2.2-10-2.4-2.8-3.1Z");
         const number = document.createElementNS("http://www.w3.org/2000/svg", "text");
         number.setAttribute("class", "technos-star-number");
-        number.setAttribute("y", "34");
-        number.textContent = `${starIndex + 1}`;
-        star.append(glow, center, glyph, number);
+        number.setAttribute("y", "41");
+        number.textContent = `${String(starIndex + 1).padStart(2, "0")}`;
+        star.append(rays, glow, halo, center, glyph, number);
+        [[-29, -28], [29, -28], [-29, 28], [29, 28]].forEach(([x, y], sparkIndex) => {
+          const spark = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          spark.setAttribute("class", `technos-star-spark spark-${sparkIndex + 1}`);
+          spark.setAttribute("cx", `${x}`);
+          spark.setAttribute("cy", `${y}`);
+          spark.setAttribute("r", sparkIndex % 2 === 0 ? "1.8" : "1.3");
+          star.append(spark);
+        });
         group.append(star);
       });
       technosConstellationSky.append(group);
@@ -1976,8 +2103,15 @@ if (solarStage) {
 
   const scrollToBiography = () => {
     if (!biography) return;
+    setGameImmersiveMode(false);
+    bioReturnButton.hidden = false;
     const targetY = biography.getBoundingClientRect().top + window.scrollY;
-    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#biography`);
+    const query = new URLSearchParams(window.location.search);
+    query.delete("start");
+    query.delete("fullLight");
+    query.delete("immersive");
+    const search = query.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${search ? `?${search}` : ""}#biography`);
     const scrollBehavior = document.documentElement.style.scrollBehavior;
     document.documentElement.style.scrollBehavior = "auto";
     window.scrollTo(0, targetY);
@@ -2014,16 +2148,12 @@ if (solarStage) {
   };
 
   const beginGame = () => {
+    setGameImmersiveMode(true);
+    bioReturnButton.hidden = true;
     fullLight = false;
     phase = "ship";
     currentPlanet = null;
-    const query = new URLSearchParams(window.location.search);
-    query.delete("start");
-    query.delete("fullLight");
-    if (document.body.classList.contains("game-immersive")) query.set("immersive", "1");
-    else query.delete("immersive");
-    const search = query.toString();
-    window.history.replaceState(null, "", `${window.location.pathname}${search ? `?${search}` : ""}#game`);
+    setImmersiveGameUrl();
     savedProgress.started = true;
     updateProgress();
     saveProgress();
@@ -2036,16 +2166,29 @@ if (solarStage) {
     immersiveExitButton.hidden = !enabled;
   };
 
+  const setImmersiveGameUrl = () => {
+    const query = new URLSearchParams(window.location.search);
+    query.delete("start");
+    query.delete("fullLight");
+    query.set("immersive", "1");
+    const search = query.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${search ? `?${search}` : ""}#game`);
+  };
+
   const exitGameImmersiveMode = () => {
     setGameImmersiveMode(false);
+    phase = "start";
+    currentPlanet = null;
     const query = new URLSearchParams(window.location.search);
     query.delete("start");
     query.delete("fullLight");
     query.delete("immersive");
     const search = query.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${search ? `?${search}` : ""}#game`);
+    updateProgress();
+    showStartPanel();
     window.requestAnimationFrame(() => solarSystemSection.scrollIntoView({ block: "start" }));
-    announce("Full-screen game closed. Use the site navigation to continue.");
+    announce("Game view closed. Resume or wake the ship to return to full screen.");
   };
 
   const replayJourney = () => {
@@ -2058,6 +2201,9 @@ if (solarStage) {
   };
 
   const resumeGame = () => {
+    setGameImmersiveMode(true);
+    setImmersiveGameUrl();
+    bioReturnButton.hidden = true;
     fullLight = false;
     if (!savedProgress.started) {
       beginGame();
@@ -2185,6 +2331,8 @@ if (solarStage) {
     stopGenesisRun();
     phase = "ship";
     currentPlanet = null;
+    currentPostPlanet = null;
+    currentPostScene = null;
     astronaut.classList.remove("is-moving");
     updateProgress();
     saveProgress();
@@ -2277,12 +2425,20 @@ if (solarStage) {
   };
 
   const closeGenesisPost = () => {
-    if (currentPostPlanet === "forge-prime" && !savedProgress.forgeCodeSolved) {
+    if (currentPostPlanet === "forge-prime" && currentPlanet === "forge-prime" && !savedProgress.forgeCodeSolved) {
       pauseForgePuzzle();
       return;
     }
     const activationInProgress = genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive;
     if (genesisPostDialog.open) genesisPostDialog.close();
+    const planetPostCompleted = currentPlanet === "genesis" && savedProgress.genesisLanded
+      || currentPlanet === "technos" && savedProgress.technosPostActivated
+      || currentPlanet === "beacon" && savedProgress.beaconPostActivated
+      || currentPlanet === "forge-prime" && savedProgress.forgePostActivated;
+    if (!activationInProgress && planetPostCompleted) {
+      returnToShip();
+      return;
+    }
     updateProgress();
     solarStage.focus();
     announce(activationInProgress
@@ -2307,6 +2463,9 @@ if (solarStage) {
   });
 
   const returnFromFullLight = () => {
+    setGameImmersiveMode(true);
+    setImmersiveGameUrl();
+    bioReturnButton.hidden = true;
     fullLight = false;
     phase = phaseBeforeFullLight;
     if (phase === "full-light") phase = savedProgress.started ? "ship" : "start";
@@ -2358,6 +2517,7 @@ if (solarStage) {
     savedProgress.forgeApproached = false;
     savedProgress.forgeCodeSolved = false;
     savedProgress.forgePostActivated = false;
+    savedProgress.databaseUnlocked = false;
     savedProgress.starIgnited = false;
     technosConnectedStars = [];
     beaconCards = [];
@@ -2385,6 +2545,15 @@ if (solarStage) {
     updateProgress();
     showStartPanel();
     announce("Progress reset. No worlds are marked as visited.");
+  };
+
+  const unlockBiographyDatabase = () => {
+    if (savedProgress.databaseUnlocked || completedWorldCount() === planets.size) return;
+    savedProgress.databaseUnlocked = true;
+    saveProgress();
+    biographyDatabase.focus();
+    biographyDatabase.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+    announce("Biography database unlocked without planet exploration.");
   };
 
   const handleAction = (action, source) => {
@@ -2435,6 +2604,7 @@ if (solarStage) {
     const button = event.target.closest("[data-game-action]");
     if (button) handleAction(button.dataset.gameAction, button);
   });
+  biographyUnlockButton.addEventListener("click", unlockBiographyDatabase);
   planetStops.forEach((stop) => stop.addEventListener("click", () => travelTo(stop)));
   beaconMemoryGrid.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;

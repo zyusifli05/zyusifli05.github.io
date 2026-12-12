@@ -55,6 +55,7 @@
           </label>
         </div>
         <div class="game-utility-actions">
+          <button class="game-utility-button game-release-button" id="game-release-astronaut" type="button" data-game-action="release" hidden>Release astronaut</button>
           <button class="game-utility-button" type="button" data-game-action="resume" hidden>Resume journey</button>
           <button class="game-utility-button" type="button" data-game-action="reset" disabled>Reset progress</button>
           <button class="game-utility-button game-skip-button" type="button" data-game-action="skip">Skip to full light</button>
@@ -560,8 +561,8 @@
       </div>
 
       <div class="game-controls">
-        <p class="keyboard-hint" id="keyboard-hint">Choose a planet to fly. On a world, move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys. Press <kbd>E</kbd> to interact and <kbd>Esc</kbd> to return to the ship.</p>
-        <div class="touch-controls" role="group" aria-label="Astronaut touch controls">
+        <p class="keyboard-hint" id="keyboard-hint">Choose a planet to fly. At a dock, release the astronaut from the upper corner to enter. On a world, move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys. Press <kbd>E</kbd> to interact and <kbd>Esc</kbd> to return to the ship.</p>
+        <div class="touch-controls" role="group" aria-label="Flight and astronaut controls">
           <div class="direction-pad" role="group" aria-label="Move astronaut">
             <button type="button" data-move="up" aria-label="Move up" disabled>↑</button>
             <button type="button" data-move="left" aria-label="Move left" disabled>←</button>
@@ -595,48 +596,67 @@
     <section class="bio-content section-wrap" id="biography" aria-labelledby="biography-title">
       <div class="bio-content-heading">
         <p class="section-index">02 <span>/</span> BIOGRAPHY</p>
-        <h2 id="biography-title">My story,<br><span>in my words.</span></h2>
-        <p>These sections are ready for my own writing. The biography is regular page content and can be read without interacting with the illustration or animation.</p>
+        <h2 id="biography-title">Personal<br><span>database.</span></h2>
+        <p>Collected planet records and editable biography slots live here. The database can be opened through exploration or directly.</p>
+        <button class="button button-primary bio-return-button" id="bio-return-to-game" type="button" data-game-action="return-journey" hidden>Return to the game</button>
       </div>
 
-      <div class="bio-details">
-        <section class="bio-slot" aria-labelledby="background-title">
-          <h3 id="background-title">Background</h3>
-          <!-- EDIT HERE: Write about your background. -->
-          <p>[Add my background here]</p>
-        </section>
-        <section class="bio-slot" aria-labelledby="education-title">
-          <h3 id="education-title">Education</h3>
-          <!-- EDIT HERE: Add your education. -->
-          <p>[Add my education here]</p>
-        </section>
-        <section class="bio-slot" aria-labelledby="qualifications-title">
-          <h3 id="qualifications-title">Qualifications</h3>
-          <!-- EDIT HERE: List your qualifications. -->
-          <p>[Add my qualifications here]</p>
-        </section>
-        <section class="bio-slot" aria-labelledby="activities-title">
-          <h3 id="activities-title">Activities</h3>
-          <!-- EDIT HERE: Describe activities you want to share. -->
-          <p>[Add my activities here]</p>
-        </section>
-        <section class="bio-slot" aria-labelledby="skills-title">
-          <h3 id="skills-title">Skills</h3>
-          <!-- EDIT HERE: Add your skills. -->
-          <p>[Add my skills here]</p>
-        </section>
-        <section class="bio-slot bio-memories" aria-labelledby="memories-title">
-          <h3 id="memories-title">Three memories</h3>
-          <ol>
-            <li><span>Memory 1</span><p>[Write my first memory]</p></li>
-            <li><span>Memory 2</span><p>[Write my second memory]</p></li>
-            <li><span>Memory 3</span><p>[Write my third memory]</p></li>
-          </ol>
-        </section>
-        <section class="bio-slot bio-future" aria-labelledby="future-goal-title">
-          <h3 id="future-goal-title">A future goal</h3>
-          <!-- EDIT HERE: Describe a goal for your future. -->
-          <p id="future-goal-content">[Describe a goal I hope to work toward]</p>
+      <div class="bio-lock-screen" id="bio-lock-screen">
+        <p class="bio-lock-kicker">BIOGRAPHY DATABASE / ENCRYPTED</p>
+        <h3>Access required</h3>
+        <p class="bio-lock-message">Collect the information from planet exploration to unlock the database</p>
+        <p class="bio-lock-hint">Complete the records on all four planets, or open the database without playing.</p>
+        <button class="button button-primary bio-unlock-button" id="bio-unlock-database" type="button">Unlock database without playing</button>
+      </div>
+
+      <div class="bio-database" id="bio-database" tabindex="-1" hidden>
+        <div class="bio-details">
+          <section class="bio-slot" aria-labelledby="background-title">
+            <h3 id="background-title">Background</h3>
+            <!-- EDIT HERE: Write about your background. -->
+            <p>[Add my background here]</p>
+          </section>
+          <section class="bio-slot" aria-labelledby="education-title">
+            <h3 id="education-title">Education</h3>
+            <!-- EDIT HERE: Add your education. -->
+            <p>[Add my education here]</p>
+          </section>
+          <section class="bio-slot" aria-labelledby="qualifications-title">
+            <h3 id="qualifications-title">Qualifications</h3>
+            <!-- EDIT HERE: List your qualifications. -->
+            <p>[Add my qualifications here]</p>
+          </section>
+          <section class="bio-slot" aria-labelledby="activities-title">
+            <h3 id="activities-title">Activities</h3>
+            <!-- EDIT HERE: Describe activities you want to share. -->
+            <p>[Add my activities here]</p>
+          </section>
+          <section class="bio-slot" aria-labelledby="skills-title">
+            <h3 id="skills-title">Skills</h3>
+            <!-- EDIT HERE: Add your skills. -->
+            <p>[Add my skills here]</p>
+          </section>
+          <section class="bio-slot bio-memories" aria-labelledby="memories-title">
+            <h3 id="memories-title">Three memories</h3>
+            <ol>
+              <li><span>Memory 1</span><p>[Write my first memory]</p></li>
+              <li><span>Memory 2</span><p>[Write my second memory]</p></li>
+              <li><span>Memory 3</span><p>[Write my third memory]</p></li>
+            </ol>
+          </section>
+          <section class="bio-slot bio-future" aria-labelledby="future-goal-title">
+            <h3 id="future-goal-title">A future goal</h3>
+            <!-- EDIT HERE: Describe a goal for your future. -->
+            <p id="future-goal-content">[Describe a goal I hope to work toward]</p>
+          </section>
+        </div>
+
+        <section class="bio-world-database" aria-labelledby="bio-world-records-title">
+          <div class="bio-world-database-heading">
+            <p class="bio-lock-kicker">EXPLORATION ARCHIVE / RECOVERED RECORDS</p>
+            <h3 id="bio-world-records-title">Information from the planets</h3>
+          </div>
+          <div class="bio-world-records" id="bio-world-records"></div>
         </section>
       </div>
     </section>
