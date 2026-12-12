@@ -24,7 +24,7 @@ const astronautIllustration = (clipId) => `
         <stop offset="1" stop-color="#a96c49" />
       </linearGradient>
       <clipPath id="visor-clip-${clipId}" clipPathUnits="userSpaceOnUse">
-        <path d="M180 80 C216 80 241 94 245 116 L242 140 C238 160 214 170 180 171 C146 170 122 160 118 140 L115 116 C119 94 144 80 180 80 Z" />
+        <path d="M180 66 C222 66 250 83 255 112 L251 147 C246 168 217 181 180 182 C143 181 114 168 109 147 L105 112 C110 83 138 66 180 66 Z" />
       </clipPath>
     </defs>
     <g class="astronaut-body">
@@ -88,15 +88,19 @@ const astronautIllustration = (clipId) => `
         <path d="M147 375 Q180 387 213 375" fill="none" />
       </g>
       <g>
-        <path d="M180 49 C225 49 257 77 259 117 C261 158 243 186 215 198 L145 198 C117 186 99 158 101 117 C103 77 135 49 180 49 Z" fill="url(#suit-${clipId})" stroke="#303b49" stroke-width="5" />
-        <path d="M180 59 C218 59 247 83 249 116 C251 151 234 174 211 184 L149 184 C126 174 109 151 111 116 C113 83 142 59 180 59 Z" fill="#263544" stroke="#bd865f" stroke-width="5" />
-        <path d="M180 80 C216 80 241 94 245 116 L242 140 C238 160 214 170 180 171 C146 170 122 160 118 140 L115 116 C119 94 144 80 180 80 Z" fill="url(#visor-${clipId})" />
+        <path d="M180 35 C235 35 270 72 272 119 C274 164 247 195 215 205 L145 205 C113 195 86 164 88 119 C90 72 125 35 180 35 Z" fill="url(#suit-${clipId})" stroke="#303b49" stroke-width="6" />
+        <path d="M180 48 C227 48 260 79 261 117 C262 153 240 178 210 190 L150 190 C120 178 98 153 99 117 C100 79 133 48 180 48 Z" fill="#263544" stroke="#bd865f" stroke-width="6" />
+        <path d="M180 66 C222 66 250 83 255 112 L251 147 C246 168 217 181 180 182 C143 181 114 168 109 147 L105 112 C110 83 138 66 180 66 Z" fill="url(#visor-${clipId})" />
         <!-- EDIT HERE: Adjust x, y, width, and height to fine-tune the visor portrait crop. -->
-        <image class="astronaut-portrait" x="115" y="80" width="130" height="91" preserveAspectRatio="xMidYMid slice" clip-path="url(#visor-clip-${clipId})" />
-        <path d="M128 103 Q158 89 190 90" fill="none" stroke="#e9f1f3" stroke-linecap="round" stroke-opacity=".48" stroke-width="3" />
+        <image class="astronaut-portrait" x="105" y="66" width="150" height="116" preserveAspectRatio="xMidYMid slice" clip-path="url(#visor-clip-${clipId})" />
+        <path d="M124 99 Q147 76 181 77" fill="none" stroke="#e9f1f3" stroke-linecap="round" stroke-opacity=".58" stroke-width="5" />
         <path d="M220 137 L226 147 L237 152 L226 157 L220 167 L214 157 L203 152 L214 147 Z" fill="#f3f5ef" opacity=".96" />
-        <path d="M124 120 Q128 151 153 163" fill="none" stroke="#e2ebef" stroke-linecap="round" stroke-opacity=".22" stroke-width="3" />
-        <path class="finale-visor-reflection" d="M120 144 Q128 165 149 172 M211 172 Q232 164 240 144" fill="none" stroke="#ffd889" stroke-linecap="round" stroke-width="4" />
+        <path d="M116 117 Q119 153 147 170" fill="none" stroke="#e2ebef" stroke-linecap="round" stroke-opacity=".28" stroke-width="4" />
+        <path class="finale-visor-reflection" d="M112 145 Q121 171 149 181 M211 181 Q239 170 248 145" fill="none" stroke="#ffd889" stroke-linecap="round" stroke-width="5" />
+        <path d="M180 36 V20" fill="none" stroke="#bd865f" stroke-linecap="round" stroke-width="5" />
+        <circle cx="180" cy="17" r="7" fill="#e1ae83" stroke="#303b49" stroke-width="3" />
+        <ellipse cx="92" cy="120" rx="8" ry="19" fill="#c99570" stroke="#303b49" stroke-width="4" />
+        <ellipse cx="268" cy="120" rx="8" ry="19" fill="#c99570" stroke="#303b49" stroke-width="4" />
       </g>
     </g>
   </svg>`;
@@ -210,6 +214,8 @@ if (solarStage) {
   const technosCurrentRoute = document.querySelector("#technos-current-route");
   const technosChallengeStatus = document.querySelector("#technos-challenge-status");
   const technosSkillProgress = document.querySelector("#technos-skill-progress");
+  const technosSkillReveal = document.querySelector("#technos-skill-reveal");
+  const technosAdvanceButton = document.querySelector("#technos-advance");
   const beaconPostTemplate = document.querySelector("#beacon-post-template");
   const beaconPostScene = document.querySelector("#beacon-post-scene");
   const beaconPostCaption = document.querySelector("#beacon-post-caption");
@@ -224,10 +230,7 @@ if (solarStage) {
   const beaconProjectPreviewEmpty = document.querySelector("#beacon-project-preview-empty");
   const beaconProjectPreviewContent = document.querySelector("#beacon-project-preview-content");
   const beaconContinueButton = document.querySelector("#beacon-continue-button");
-  const gameAudioEnable = document.querySelector("#game-audio-enable");
-  const gameAudioMute = document.querySelector("#game-audio-mute");
-  const gameAudioVolume = document.querySelector("#game-audio-volume");
-  const gameAudioLayerStatus = document.querySelector("#game-audio-layer-status");
+  const gameImmersiveEnterButton = document.querySelector("#game-immersive-enter");
   const immersiveExitButton = document.querySelector("#game-immersive-exit");
   const finaleDialog = document.querySelector("#solar-finale-dialog");
   const finaleScreen = document.querySelector("#solar-finale-screen");
@@ -266,6 +269,8 @@ if (solarStage) {
     beaconMatchedProjects: [],
     beaconPostActivated: false,
     forgeApproached: false,
+    forgeDialDecoded: false,
+    forgeWordDecoded: false,
     forgeCodeSolved: false,
     forgePostActivated: false,
     databaseUnlocked: false,
@@ -298,7 +303,8 @@ if (solarStage) {
   let technosDragFrom = null;
   let technosPreviewLine = null;
   let technosIgnoreClickUntil = 0;
-  let technosActivationTimer = 0;
+  let technosAwaitingAdvance = false;
+  let technosShownSkillIndex = -1;
   let beaconCards = [];
   let beaconFlippedCards = [];
   let beaconMatchLocked = false;
@@ -308,15 +314,7 @@ if (solarStage) {
   let forgeDialPointerId = null;
   let forgePuzzleMode = "dial";
   let forgeWordGuesses = [];
-  let audioContext = null;
-  let masterGain = null;
-  let soundEnabled = false;
-  let soundMuted = false;
-  let audioVolume = Number(gameAudioVolume.value);
-  let audioDiscoveryCount = 0;
-  let audioLayers = [];
-  let melodyTimer = 0;
-  let melodyStep = 0;
+  let technosJustCompletedIndex = -1;
   let finaleTimer = 0;
   let finaleRunId = 0;
   let currentPostPlanet = null;
@@ -377,8 +375,10 @@ if (solarStage) {
           : [];
         savedProgress.beaconPostActivated = parsed.beaconPostActivated === true;
         savedProgress.forgeApproached = parsed.forgeApproached === true;
-        savedProgress.forgeCodeSolved = parsed.forgeCodeSolved === true;
-        savedProgress.forgePostActivated = parsed.forgePostActivated === true;
+        savedProgress.forgeDialDecoded = parsed.forgeDialDecoded === true;
+        savedProgress.forgeWordDecoded = parsed.forgeWordDecoded === true;
+        savedProgress.forgeCodeSolved = savedProgress.forgeDialDecoded && savedProgress.forgeWordDecoded;
+        savedProgress.forgePostActivated = savedProgress.forgeCodeSolved && parsed.forgePostActivated === true;
         savedProgress.databaseUnlocked = parsed.databaseUnlocked === true;
         savedProgress.starIgnited = parsed.starIgnited === true;
       }
@@ -410,8 +410,7 @@ if (solarStage) {
     const records = [
       { key: "genesis", template: genesisPostTemplate, label: "Genesis · Personal story" },
       { key: "technos", template: technosPostTemplate, label: "Technos · Skills" },
-      { key: "forge-prime", template: forgePostTemplate, label: "Forge Prime · Contact" },
-      { key: "beacon", template: beaconPostTemplate, label: "Beacon · Projects" }
+      { key: "forge-prime", template: forgePostTemplate, label: "Forge Prime · Contact" }
     ];
     const renderedRecords = records.map(({ key, template, label }) => {
       const source = template.content.querySelector("article");
@@ -425,24 +424,13 @@ if (solarStage) {
       heading.textContent = `${label} — ${source.querySelector("h3").textContent.trim()}`;
       record.append(kicker, heading);
 
-      if (key === "beacon") {
-        source.querySelectorAll(".beacon-project-card").forEach((project) => {
-          const copy = cleanBiographyClone(project.cloneNode(true));
-          copy.className = "bio-record-project";
-          copy.removeAttribute("aria-labelledby");
-          copy.removeAttribute("data-beacon-project");
-          copy.querySelector("figure")?.remove();
+      [...source.children]
+        .filter((child) => child.tagName === "SECTION")
+        .forEach((section) => {
+          const copy = cleanBiographyClone(section.cloneNode(true));
+          copy.classList.add("bio-record-field");
           record.append(copy);
         });
-      } else {
-        [...source.children]
-          .filter((child) => child.tagName === "SECTION")
-          .forEach((section) => {
-            const copy = cleanBiographyClone(section.cloneNode(true));
-            copy.classList.add("bio-record-field");
-            record.append(copy);
-          });
-      }
       return record;
     });
     biographyWorldRecords.replaceChildren(...renderedRecords);
@@ -472,171 +460,6 @@ if (solarStage) {
     actions.append(button);
   };
 
-  const updateAudioControls = () => {
-    const labels = ["low hum", "pulse", "melody", "harmony"];
-    const soundState = !soundEnabled ? "SILENT" : soundMuted ? "MUTED" : "SOUND ON";
-    const discoveredLayers = audioDiscoveryCount
-      ? ` · ${labels.slice(0, audioDiscoveryCount).join(" + ")}`
-      : "";
-    gameAudioLayerStatus.textContent = `DISCOVERY SCORE · ${audioDiscoveryCount} / 4 LAYERS${discoveredLayers} · ${soundState}`;
-    gameAudioEnable.hidden = soundEnabled;
-    gameAudioMute.hidden = !soundEnabled;
-    gameAudioMute.textContent = soundMuted ? "Unmute" : "Mute";
-    gameAudioMute.setAttribute("aria-pressed", `${soundMuted}`);
-  };
-
-  const setAudioOutput = () => {
-    if (!audioContext || !masterGain) return;
-    const playingVideo = [...document.querySelectorAll("video")]
-      .some((video) => !video.paused && !video.ended);
-    const audible = soundEnabled && !soundMuted && !document.hidden;
-    const level = audible ? audioVolume * (playingVideo ? 0.12 : 1) : 0;
-    const now = audioContext.currentTime;
-    masterGain.gain.cancelScheduledValues(now);
-    masterGain.gain.setTargetAtTime(level, now, playingVideo ? 0.22 : 0.5);
-  };
-
-  const stopAudioLayer = (layer) => {
-    layer.oscillators.forEach((oscillator) => {
-      try {
-        oscillator.stop();
-      } catch {
-        return;
-      }
-      oscillator.disconnect();
-    });
-    layer.gains.forEach((gain) => gain.disconnect());
-  };
-
-  const playMelodyNote = () => {
-    const layer = audioLayers[2];
-    const oscillator = layer && layer.oscillators[0];
-    const gain = layer && layer.gains[0];
-    if (!audioContext || !oscillator || !gain) return;
-    const notes = [261.63, 293.66, 349.23, 392, 349.23, 293.66];
-    const now = audioContext.currentTime;
-    oscillator.frequency.setValueAtTime(notes[melodyStep % notes.length], now);
-    gain.gain.cancelScheduledValues(now);
-    gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.055, now + 0.16);
-    gain.gain.setValueAtTime(0.055, now + 0.38);
-    gain.gain.linearRampToValueAtTime(0, now + 0.78);
-    melodyStep += 1;
-  };
-
-  const createAudioLayer = (index) => {
-    if (!audioContext || !masterGain) return;
-    if (index === 0) {
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-      oscillator.type = "sine";
-      oscillator.frequency.value = 55;
-      gain.gain.value = 0.045;
-      oscillator.connect(gain).connect(masterGain);
-      oscillator.start();
-      audioLayers[index] = { oscillators: [oscillator], gains: [gain] };
-    } else if (index === 1) {
-      const oscillator = audioContext.createOscillator();
-      const lfo = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-      const modulation = audioContext.createGain();
-      oscillator.type = "triangle";
-      oscillator.frequency.value = 82.41;
-      gain.gain.value = 0.018;
-      lfo.frequency.value = 0.72;
-      modulation.gain.value = 0.014;
-      oscillator.connect(gain).connect(masterGain);
-      lfo.connect(modulation).connect(gain.gain);
-      oscillator.start();
-      lfo.start();
-      audioLayers[index] = { oscillators: [oscillator, lfo], gains: [gain, modulation] };
-    } else if (index === 2) {
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-      oscillator.type = "sine";
-      oscillator.frequency.value = 261.63;
-      gain.gain.value = 0;
-      oscillator.connect(gain).connect(masterGain);
-      oscillator.start();
-      audioLayers[index] = { oscillators: [oscillator], gains: [gain] };
-      playMelodyNote();
-      melodyTimer = window.setInterval(playMelodyNote, 1550);
-    } else {
-      const oscillators = [];
-      const gains = [];
-      [130.81, 164.81, 196].forEach((frequency, voiceIndex) => {
-        const oscillator = audioContext.createOscillator();
-        const gain = audioContext.createGain();
-        oscillator.type = voiceIndex === 1 ? "triangle" : "sine";
-        oscillator.frequency.value = frequency;
-        gain.gain.value = 0.014;
-        oscillator.connect(gain).connect(masterGain);
-        oscillator.start();
-        oscillators.push(oscillator);
-        gains.push(gain);
-      });
-      audioLayers[index] = { oscillators, gains };
-    }
-  };
-
-  const syncAudioLayers = () => {
-    audioDiscoveryCount = completedWorldCount();
-    if (audioContext && soundEnabled) {
-      while (audioLayers.length < audioDiscoveryCount) createAudioLayer(audioLayers.length);
-      while (audioLayers.length > audioDiscoveryCount) {
-        const layer = audioLayers.pop();
-        if (layer) stopAudioLayer(layer);
-      }
-      if (audioDiscoveryCount < 3 && melodyTimer) {
-        window.clearInterval(melodyTimer);
-        melodyTimer = 0;
-      }
-    }
-    updateAudioControls();
-  };
-
-  const enableGameSound = async () => {
-    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextConstructor) {
-      gameAudioLayerStatus.textContent = "Web Audio is unavailable. The game remains playable without sound.";
-      gameAudioEnable.disabled = true;
-      return;
-    }
-    try {
-      if (!audioContext) {
-        audioContext = new AudioContextConstructor();
-        masterGain = audioContext.createGain();
-        masterGain.gain.value = 0;
-        masterGain.connect(audioContext.destination);
-      }
-      await audioContext.resume();
-      soundEnabled = true;
-      syncAudioLayers();
-      setAudioOutput();
-      updateAudioControls();
-      announce("Original game music enabled. Use the sound controls to mute or adjust volume.");
-    } catch (error) {
-      gameAudioLayerStatus.textContent = "Sound could not start. The game remains playable; try Enable game sound again.";
-      announce("Game audio could not start. Gameplay is unaffected.");
-      console.error("Unable to start game audio:", error);
-    }
-  };
-
-  gameAudioEnable.addEventListener("click", enableGameSound);
-  gameAudioMute.addEventListener("click", () => {
-    soundMuted = !soundMuted;
-    setAudioOutput();
-    updateAudioControls();
-    announce(soundMuted ? "Game sound muted. Discovery progress continues visually." : "Game sound unmuted.");
-  });
-  gameAudioVolume.addEventListener("input", () => {
-    audioVolume = Number(gameAudioVolume.value);
-    setAudioOutput();
-  });
-  ["play", "pause", "ended", "emptied"].forEach((eventName) => {
-    document.addEventListener(eventName, setAudioOutput, true);
-  });
-  document.addEventListener("visibilitychange", setAudioOutput);
   finaleDialog.addEventListener("cancel", (event) => {
     event.preventDefault();
     announce("Use Skip sequence, Explore the illuminated system, or Replay journey to leave the finale.");
@@ -648,6 +471,7 @@ if (solarStage) {
     resumeButton.hidden = !savedProgress.started;
     resetButton.disabled = !savedProgress.started && count === 0 && !savedProgress.databaseUnlocked;
     releaseAstronautButton.hidden = phase !== "docked";
+    gameImmersiveEnterButton.hidden = document.body.classList.contains("game-immersive");
     immersiveExitButton.hidden = !document.body.classList.contains("game-immersive")
       || !["start", "ship"].includes(phase);
     if (phase === "docked" && currentPlanet) {
@@ -693,6 +517,11 @@ if (solarStage) {
     solarStage.classList.toggle("is-full-light", fullLight);
     solarStage.classList.toggle("is-star-ignited", savedProgress.starIgnited);
     solarStage.classList.toggle("is-thrusting", walking);
+    if (phase === "astronaut" && currentPlanet) {
+      const position = clampAstronautToPlanet(playerX, playerY);
+      playerX = position.x;
+      playerY = position.y;
+    }
     astronaut.style.left = `${playerX}%`;
     astronaut.style.top = `${playerY}%`;
     if (phase === "ship" || phase === "start") {
@@ -700,7 +529,6 @@ if (solarStage) {
       ship.style.top = "50%";
     }
     updateBiographyAccess();
-    syncAudioLayers();
   };
 
   const saveProgress = () => {
@@ -730,12 +558,14 @@ if (solarStage) {
   const showPanel = (markup, focusSelector) => {
     gamePanelContent.innerHTML = markup;
     gamePanel.hidden = false;
+    positionGamePanelAwayFromAstronaut();
     if (focusSelector) focusPanelAction(focusSelector);
   };
 
   const hidePanel = () => {
     const shouldRestoreFocus = gamePanel.contains(document.activeElement);
     gamePanel.hidden = true;
+    gamePanel.classList.remove("is-left", "is-bottom");
     if (shouldRestoreFocus) solarStage.focus();
   };
 
@@ -773,16 +603,17 @@ if (solarStage) {
   const showDockPanel = (focus) => {
     const planet = planets.get(currentPlanet);
     const arrivalPrompt = currentPlanet === "genesis"
-      ? "Release the astronaut from the upper-corner control to enter the asteroid field and reach the Genesis post."
-      : `Release the astronaut from the upper-corner control to explore ${planet.name}.`;
+      ? "Release the astronaut to enter the asteroid field and reach the Genesis post. Use the highlighted button here or the separate stage control."
+      : `Release the astronaut to explore ${planet.name}. Use the highlighted button here or the separate stage control.`;
     showPanel(`
       <p class="game-panel-kicker">DOCKING COMPLETE</p>
       <h3 id="game-panel-title">${planet.name}</h3>
       <p>${arrivalPrompt}</p>
       <div class="game-panel-actions">
+        <button class="game-panel-primary" type="button" data-game-action="release">Release astronaut</button>
         <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
       </div>`);
-    if (focus) window.requestAnimationFrame(() => releaseAstronautButton.focus());
+    if (focus) focusPanelAction('[data-game-action="release"]');
   };
 
   const showPlanetPanel = (focus) => {
@@ -860,6 +691,7 @@ if (solarStage) {
   };
 
   const showForgeSignalPanel = (focus) => {
+    const decodedCount = [savedProgress.forgeDialDecoded, savedProgress.forgeWordDecoded].filter(Boolean).length;
     const actionName = savedProgress.forgeCodeSolved
       ? "open-forge-post"
       : savedProgress.forgeApproached ? "open-forge-code" : "start-forge-signal";
@@ -869,8 +701,8 @@ if (solarStage) {
     const description = savedProgress.forgeCodeSolved
       ? "The contact signal is decoded. Reopen the Forge Prime contact post."
       : savedProgress.forgeApproached
-        ? "The astronaut has reached the relay. Decode the signal to reveal the contact post."
-        : "A copper relay waits on the planet. Approach it, then decipher its signal to unlock the contact post.";
+        ? `The astronaut has reached the relay. Decode both the radio and word cipher to unlock the contact post. ${decodedCount} of 2 transmissions decoded.`
+        : "A copper relay waits on the planet. Approach it, then solve both the radio and word cipher to unlock the contact post.";
     showPanel(`
       <p class="game-panel-kicker">FORGE PRIME / CONTACT RELAY</p>
       <h3 id="game-panel-title">A signal in the copper dust</h3>
@@ -903,10 +735,8 @@ if (solarStage) {
   const stopPlanetPostActivation = () => {
     if (genesisLandingTimer) window.clearTimeout(genesisLandingTimer);
     if (genesisEntryTimer) window.clearTimeout(genesisEntryTimer);
-    if (technosActivationTimer) window.clearTimeout(technosActivationTimer);
     genesisLandingTimer = 0;
     genesisEntryTimer = 0;
-    technosActivationTimer = 0;
     genesisLandingActive = false;
     technosPostActive = false;
     beaconPostActive = false;
@@ -1234,8 +1064,10 @@ if (solarStage) {
     output.textContent = frequency;
     meter.setAttribute("aria-valuenow", `${strength}`);
     strengthBar.style.width = `${strength}%`;
-    lockButton.disabled = forgeDialValue !== forgeDialTarget;
-    status.textContent = forgeDialValue === forgeDialTarget
+    lockButton.disabled = savedProgress.forgeDialDecoded || forgeDialValue !== forgeDialTarget;
+    status.textContent = savedProgress.forgeDialDecoded
+      ? "Radio transmission decoded. The word cipher is still required."
+      : forgeDialValue === forgeDialTarget
       ? "Carrier lock confirmed. Select Lock signal to decode."
       : `Signal strength ${strength}%. Keep tuning toward 95.5 MHz.`;
   };
@@ -1263,9 +1095,10 @@ if (solarStage) {
     });
 
     const outOfAttempts = forgeWordGuesses.length >= 5;
-    input.disabled = outOfAttempts;
-    submitButton.disabled = outOfAttempts;
-    retryButton.hidden = !outOfAttempts;
+    const solved = savedProgress.forgeWordDecoded;
+    input.disabled = outOfAttempts || solved;
+    submitButton.disabled = outOfAttempts || solved;
+    retryButton.hidden = !outOfAttempts || solved;
   };
 
   const renderForgePuzzle = () => {
@@ -1274,9 +1107,21 @@ if (solarStage) {
     if (!dialMode || !wordMode) return;
     dialMode.hidden = forgePuzzleMode !== "dial";
     wordMode.hidden = forgePuzzleMode !== "word";
+    const progress = genesisPostDialogContent.querySelector("#forge-code-progress");
+    const decodedCount = [savedProgress.forgeDialDecoded, savedProgress.forgeWordDecoded].filter(Boolean).length;
+    progress.textContent = `${decodedCount} / 2 transmissions decoded · Both are required`;
+    const dialTab = genesisPostDialogContent.querySelector('[data-game-action="forge-mode-dial"]');
+    const wordTab = genesisPostDialogContent.querySelector('[data-game-action="forge-mode-word"]');
+    dialTab.textContent = savedProgress.forgeDialDecoded ? "Radio decoded" : "Tune the radio";
+    wordTab.textContent = savedProgress.forgeWordDecoded ? "Word decoded" : "Decode the message";
     genesisPostDialogContent.querySelectorAll("[data-game-action^='forge-mode-']").forEach((button) => {
       const selectedMode = button.dataset.gameAction === `forge-mode-${forgePuzzleMode}`;
       button.setAttribute("aria-pressed", `${selectedMode}`);
+    });
+    const dialComplete = savedProgress.forgeDialDecoded;
+    dialMode.querySelector("#forge-radio-dial").setAttribute("aria-disabled", `${dialComplete}`);
+    dialMode.querySelectorAll('[data-game-action="forge-dial-step"]').forEach((button) => {
+      button.disabled = dialComplete;
     });
     updateForgeDial();
     renderForgeWordGuesses();
@@ -1312,6 +1157,7 @@ if (solarStage) {
     }
     if (genesisPostDialog.open) return;
 
+    forgePuzzleMode = savedProgress.forgeDialDecoded ? "word" : "dial";
     forgePostActive = true;
     currentPostPlanet = "forge-prime";
     currentPostScene = forgePostScene;
@@ -1347,8 +1193,35 @@ if (solarStage) {
     announce("Forge Prime decoder paused. Resume it from the planet panel when ready.");
   };
 
+  const recordForgeSolution = (mode) => {
+    const key = mode === "dial" ? "forgeDialDecoded" : "forgeWordDecoded";
+    if (savedProgress[key] || currentPostPlanet !== "forge-prime") return;
+    savedProgress[key] = true;
+    saveProgress();
+    if (savedProgress.forgeDialDecoded && savedProgress.forgeWordDecoded) {
+      completeForgePuzzle();
+      return;
+    }
+
+    const nextMode = mode === "dial" ? "word" : "dial";
+    forgePuzzleMode = nextMode;
+    renderForgePuzzle();
+    const modeName = nextMode === "dial" ? "radio tuning" : "the word cipher";
+    const message = `${mode === "dial" ? "Radio signal" : "Word cipher"} decoded. Complete ${modeName} to unlock the contact post.`;
+    const status = genesisPostDialogContent.querySelector(
+      nextMode === "dial" ? "#forge-dial-status" : "#forge-word-status"
+    );
+    if (status) status.textContent = message;
+    announce(message);
+    const target = nextMode === "dial"
+      ? genesisPostDialogContent.querySelector("#forge-radio-dial")
+      : genesisPostDialogContent.querySelector("#forge-word-input");
+    if (target) target.focus();
+  };
+
   const completeForgePuzzle = () => {
-    if (savedProgress.forgeCodeSolved || currentPostPlanet !== "forge-prime") return;
+    if (savedProgress.forgeCodeSolved || currentPostPlanet !== "forge-prime"
+      || !savedProgress.forgeDialDecoded || !savedProgress.forgeWordDecoded) return;
     savedProgress.forgeCodeSolved = true;
     savedProgress.forgeApproached = true;
     saveProgress();
@@ -1366,7 +1239,8 @@ if (solarStage) {
 
   const submitForgeWord = (event) => {
     event.preventDefault();
-    if (!genesisPostDialog.open || forgePuzzleMode !== "word" || forgeWordGuesses.length >= 5) return;
+    if (!genesisPostDialog.open || forgePuzzleMode !== "word" || savedProgress.forgeWordDecoded
+      || forgeWordGuesses.length >= 5) return;
     const input = genesisPostDialogContent.querySelector("#forge-word-input");
     const status = genesisPostDialogContent.querySelector("#forge-word-status");
     if (!input || !status) return;
@@ -1386,8 +1260,8 @@ if (solarStage) {
     input.value = "";
     renderForgeWordGuesses();
     if (word === "ORBIT") {
-      status.textContent = "Signal decoded. The contact relay is opening.";
-      completeForgePuzzle();
+      status.textContent = "Word cipher decoded.";
+      recordForgeSolution("word");
       return;
     }
     status.textContent = forgeWordGuesses.length >= 5
@@ -1398,14 +1272,14 @@ if (solarStage) {
   };
 
   const moveForgeDial = (amount) => {
-    if (!genesisPostDialog.open || forgePuzzleMode !== "dial") return;
+    if (!genesisPostDialog.open || forgePuzzleMode !== "dial" || savedProgress.forgeDialDecoded) return;
     forgeDialValue = Math.min(forgeDialMax, Math.max(0, forgeDialValue + amount));
     updateForgeDial();
   };
 
   const turnForgeDialToPointer = (event) => {
     const dial = event.target.closest("#forge-radio-dial");
-    if (!dial) return;
+    if (!dial || savedProgress.forgeDialDecoded) return;
     const bounds = dial.getBoundingClientRect();
     const angle = Math.atan2(
       event.clientY - bounds.top - bounds.height / 2,
@@ -1426,6 +1300,54 @@ if (solarStage) {
     return section ? section.textContent.trim() : `Skill ${index + 1}`;
   };
 
+  const updateTechnosSkillReveal = () => {
+    const revealIndex = technosAwaitingAdvance ? technosJustCompletedIndex : -1;
+    if (revealIndex < 0) {
+      technosShownSkillIndex = -1;
+      technosSkillReveal.hidden = true;
+      return;
+    }
+    const shape = technosConstellations[revealIndex];
+    if (revealIndex !== technosShownSkillIndex) {
+      technosShownSkillIndex = revealIndex;
+      technosSkillReveal.replaceChildren();
+      const section = technosPostTemplate.content.querySelector(`[data-technos-skill="${revealIndex + 1}"]`);
+      const heading = document.createElement("h4");
+      const description = document.createElement("p");
+      const label = document.createElement("span");
+      label.textContent = "SKILL RESTORED";
+      heading.textContent = section.querySelector("h4").textContent;
+      description.textContent = section.querySelector("p").textContent;
+      technosSkillReveal.append(label, heading, description);
+    }
+
+    technosSkillReveal.hidden = false;
+    const fieldBounds = technosSkillReveal.parentElement.getBoundingClientRect();
+    const revealBounds = technosSkillReveal.getBoundingClientRect();
+    const width = revealBounds.width / fieldBounds.width * 100;
+    const height = revealBounds.height / fieldBounds.height * 100;
+    const minX = Math.min(...shape.nodes.map((point) => point.x)) / 10;
+    const maxX = Math.max(...shape.nodes.map((point) => point.x)) / 10;
+    const minY = Math.min(...shape.nodes.map((point) => point.y)) / 5.2;
+    const maxY = Math.max(...shape.nodes.map((point) => point.y)) / 5.2;
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    const candidates = [
+      { left: maxX + width / 2 + 2, top: centerY },
+      { left: minX - width / 2 - 2, top: centerY },
+      { left: centerX, top: maxY + height / 2 + 2 },
+      { left: centerX, top: minY - height / 2 - 2 }
+    ].map((candidate) => {
+      const left = Math.max(width / 2 + 2, Math.min(98 - width / 2, candidate.left));
+      const top = Math.max(height / 2 + 2, Math.min(98 - height / 2, candidate.top));
+      const overlapWidth = Math.max(0, Math.min(left + width / 2, maxX) - Math.max(left - width / 2, minX));
+      const overlapHeight = Math.max(0, Math.min(top + height / 2, maxY) - Math.max(top - height / 2, minY));
+      return { left, top, overlap: overlapWidth * overlapHeight };
+    }).sort((first, second) => first.overlap - second.overlap);
+    technosSkillReveal.style.left = `${candidates[0].left}%`;
+    technosSkillReveal.style.top = `${candidates[0].top}%`;
+  };
+
   const nextTechnosShapeIndex = () => technosConstellations.findIndex(
     (_, index) => !savedProgress.technosConstellations.includes(index)
   );
@@ -1443,7 +1365,10 @@ if (solarStage) {
 
   const renderTechnosConstellation = () => {
     const nextIndex = nextTechnosShapeIndex();
-    technosChallengeShape = nextIndex < 0 ? technosConstellations.length - 1 : nextIndex;
+    const revealIndex = technosAwaitingAdvance ? technosJustCompletedIndex : -1;
+    technosChallengeShape = revealIndex >= 0
+      ? revealIndex
+      : nextIndex < 0 ? technosConstellations.length - 1 : nextIndex;
     technosPreviewLine = null;
     technosConstellationSky.replaceChildren();
 
@@ -1466,8 +1391,9 @@ if (solarStage) {
     technosConstellationSky.append(nebulaTrail);
 
     technosConstellations.forEach((shape, shapeIndex) => {
+      if (shapeIndex !== technosChallengeShape || (nextIndex < 0 && revealIndex < 0)) return;
       const completed = savedProgress.technosConstellations.includes(shapeIndex);
-      const current = shapeIndex === technosChallengeShape && nextIndex >= 0;
+      const current = shapeIndex === technosChallengeShape && nextIndex >= 0 && !technosAwaitingAdvance;
       const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
       group.setAttribute("class", `technos-constellation${completed ? " is-complete" : current ? " is-current" : " is-dimmed"}`);
       group.setAttribute("data-shape-index", `${shapeIndex}`);
@@ -1562,7 +1488,19 @@ if (solarStage) {
       row.classList.toggle("is-complete", completed);
       row.textContent = `${technosSkillName(index)} · ${completed ? "Constellation restored" : "Awaiting connection"}`;
     }
+    updateTechnosSkillReveal();
+    technosAdvanceButton.hidden = !technosAwaitingAdvance;
+    technosAdvanceButton.textContent = technosAwaitingAdvance && nextIndex < 0
+      ? "Activate skill archive"
+      : "Next constellation";
+    const retryButton = technosChallengeDialog.querySelector('[data-game-action="retry-technos-shape"]');
+    retryButton.hidden = technosAwaitingAdvance || nextIndex < 0;
 
+    if (technosAwaitingAdvance) {
+      technosCurrentSkill.textContent = `${technosSkillName(technosJustCompletedIndex)} RESTORED`;
+      technosCurrentRoute.textContent = "The constellation is shining. Review the skill, then continue.";
+      return;
+    }
     if (nextIndex < 0) {
       technosCurrentSkill.textContent = "ALL CONSTELLATIONS RESTORED";
       technosCurrentRoute.textContent = "All three skill constellations are shining.";
@@ -1581,25 +1519,23 @@ if (solarStage) {
       saveProgress();
     }
     technosConnectedStars = [];
+    technosAwaitingAdvance = true;
+    technosJustCompletedIndex = completedIndex;
     renderTechnosConstellation();
+    technosAdvanceButton.focus();
 
     if (savedProgress.technosConstellations.length === technosConstellations.length) {
-      technosChallengeStatus.textContent = "All three constellations are restored. The skill archive is activating.";
-      announce("All skill constellations are complete. Activating the Technos post.");
-      technosActivationTimer = window.setTimeout(() => {
-        technosActivationTimer = 0;
-        if (technosChallengeDialog.open) closeTechnosChallenge();
-        startPostActivation("technos");
-      }, reducedMotion ? 100 : 850);
+      technosChallengeStatus.textContent = `${skillName} restored. Review the skill, then activate the archive.`;
+      announce(`${skillName} restored. Review its skill description, then activate the archive.`);
       return;
     }
 
-    technosChallengeStatus.textContent = `${skillName} restored. The next constellation is ready.`;
-    announce(`${skillName} constellation restored. Continue with the next skill.`);
+    technosChallengeStatus.textContent = `${skillName} restored. Review the skill, then continue to the next constellation.`;
+    announce(`${skillName} restored. Review its skill description, then continue to the next constellation.`);
   };
 
   const connectTechnosStar = (starIndex) => {
-    if (!technosChallengeDialog.open) return;
+    if (!technosChallengeDialog.open || technosAwaitingAdvance) return;
     const shapeIndex = nextTechnosShapeIndex();
     if (shapeIndex < 0) return;
     technosChallengeShape = shapeIndex;
@@ -1633,6 +1569,23 @@ if (solarStage) {
     technosChallengeStatus.textContent = `Star ${starIndex + 1} connected. Continue to star ${shape.order[technosConnectedStars.length] + 1}.`;
   };
 
+  const advanceTechnosConstellation = () => {
+    if (!technosChallengeDialog.open || !technosAwaitingAdvance) return;
+    technosAwaitingAdvance = false;
+    technosConnectedStars = [];
+    technosJustCompletedIndex = -1;
+    if (savedProgress.technosConstellations.length === technosConstellations.length) {
+      closeTechnosChallenge();
+      startPostActivation("technos");
+      return;
+    }
+    renderTechnosConstellation();
+    technosChallengeStatus.textContent = "Begin at star 1 to restore the next skill.";
+    const firstStar = technosConstellationSky.querySelector(".technos-constellation.is-current .technos-star");
+    if (firstStar) firstStar.focus();
+    announce(`Next constellation: ${technosSkillName(technosChallengeShape)}.`);
+  };
+
   const technosSvgPoint = (event) => {
     const point = technosConstellationSky.createSVGPoint();
     point.x = event.clientX;
@@ -1656,7 +1609,7 @@ if (solarStage) {
   };
 
   const startTechnosStarDrag = (event) => {
-    if (event.button !== 0 || !event.isPrimary || !technosChallengeDialog.open) return;
+    if (event.button !== 0 || !event.isPrimary || !technosChallengeDialog.open || technosAwaitingAdvance) return;
     const star = event.target.closest("[data-star-index]");
     if (!star || Number(star.dataset.shapeIndex) !== nextTechnosShapeIndex()) return;
     const starIndex = Number(star.dataset.starIndex);
@@ -1742,6 +1695,8 @@ if (solarStage) {
     technosPreviewLine = null;
     technosDragPointerId = null;
     technosDragFrom = null;
+    technosAwaitingAdvance = false;
+    technosJustCompletedIndex = -1;
     technosChallengeDialog.close();
     updateProgress();
     solarStage.focus();
@@ -1749,11 +1704,13 @@ if (solarStage) {
   };
 
   const retryTechnosShape = () => {
+    if (technosAwaitingAdvance) return;
     if (technosPreviewLine) technosPreviewLine.remove();
     technosPreviewLine = null;
     technosDragPointerId = null;
     technosDragFrom = null;
     technosConnectedStars = [];
+    technosJustCompletedIndex = -1;
     technosChallengeStatus.textContent = "Current constellation reset. Begin at star 1.";
     renderTechnosConstellation();
     const firstStar = technosConstellationSky.querySelector(".technos-constellation.is-current .technos-star");
@@ -2124,8 +2081,6 @@ if (solarStage) {
     if (genesisRunActive || genesisRunPaused) stopGenesisRun();
     if (genesisPostDialog.open && currentPostPlanet === "forge-prime") genesisPostDialog.close();
     if (genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive) stopPlanetPostActivation();
-    if (technosActivationTimer) window.clearTimeout(technosActivationTimer);
-    technosActivationTimer = 0;
     if (technosChallengeDialog.open) closeTechnosChallenge();
     if (beaconMatchDialog.open) closeBeaconMatchGame();
     if (flightTimer) {
@@ -2163,7 +2118,8 @@ if (solarStage) {
 
   const setGameImmersiveMode = (enabled) => {
     document.body.classList.toggle("game-immersive", enabled);
-    immersiveExitButton.hidden = !enabled;
+    gameImmersiveEnterButton.hidden = enabled;
+    immersiveExitButton.hidden = !enabled || !["start", "ship"].includes(phase);
   };
 
   const setImmersiveGameUrl = () => {
@@ -2248,6 +2204,22 @@ if (solarStage) {
     }
   };
 
+  const enterGameImmersiveMode = () => {
+    setGameImmersiveMode(true);
+    bioReturnButton.hidden = true;
+    fullLight = false;
+    setImmersiveGameUrl();
+    if (savedProgress.started) {
+      resumeGame();
+      return;
+    }
+    phase = "start";
+    updateProgress();
+    showStartPanel();
+    solarStage.focus();
+    announce("Game opened in full-screen mode. Wake the ship when you are ready.");
+  };
+
   const travelTo = (stop) => {
     if (phase !== "ship") return;
     const key = stop.dataset.planet;
@@ -2278,15 +2250,78 @@ if (solarStage) {
     }, flightDuration);
   };
 
+  const astronautMovementBounds = () => {
+    const stageBounds = solarStage.getBoundingClientRect();
+    const stop = planetStops.find((planet) => planet.dataset.planet === currentPlanet);
+    if (!stop || !stageBounds.width || !stageBounds.height) {
+      return { centerX: 50, centerY: 50, radiusX: 18, radiusY: 18 };
+    }
+    const stopBounds = stop.getBoundingClientRect();
+    const centerX = ((stopBounds.left + stopBounds.width / 2 - stageBounds.left) / stageBounds.width) * 100;
+    const centerY = ((stopBounds.top + stopBounds.height / 2 - stageBounds.top) / stageBounds.height) * 100;
+    const radius = Math.max(100, Math.min(180, Math.min(stageBounds.width, stageBounds.height) * 0.24));
+    const radiusX = Math.max(1, Math.min(
+      radius / stageBounds.width * 100,
+      centerX - 5,
+      95 - centerX
+    ));
+    const radiusY = Math.max(1, Math.min(
+      radius / stageBounds.height * 100,
+      centerY - 12,
+      82 - centerY
+    ));
+    return { centerX, centerY, radiusX, radiusY };
+  };
+
+  const clampAstronautToPlanet = (x, y) => {
+    const { centerX, centerY, radiusX, radiusY } = astronautMovementBounds();
+    const offsetX = x - centerX;
+    const offsetY = y - centerY;
+    const distance = Math.hypot(offsetX / radiusX, offsetY / radiusY);
+    const scale = distance > 1 ? 1 / distance : 1;
+    return {
+      x: centerX + offsetX * scale,
+      y: centerY + offsetY * scale
+    };
+  };
+
+  const positionGamePanelAwayFromAstronaut = () => {
+    if (gamePanel.hidden || phase !== "astronaut") {
+      gamePanel.classList.remove("is-left", "is-bottom");
+      return;
+    }
+
+    const stageBounds = solarStage.getBoundingClientRect();
+    const astronautBounds = astronaut.getBoundingClientRect();
+    const panelBounds = gamePanel.getBoundingClientRect();
+    const edge = Number.parseFloat(getComputedStyle(gamePanel).getPropertyValue("--panel-edge")) || 12;
+    const corners = [
+      { left: false, bottom: false },
+      { left: true, bottom: false },
+      { left: false, bottom: true },
+      { left: true, bottom: true }
+    ].map((corner) => {
+      const left = corner.left ? stageBounds.left + edge : stageBounds.right - edge - panelBounds.width;
+      const top = corner.bottom ? stageBounds.bottom - edge - panelBounds.height : stageBounds.top + edge;
+      const overlapWidth = Math.max(0, Math.min(left + panelBounds.width, astronautBounds.right)
+        - Math.max(left, astronautBounds.left));
+      const overlapHeight = Math.max(0, Math.min(top + panelBounds.height, astronautBounds.bottom)
+        - Math.max(top, astronautBounds.top));
+      return { ...corner, overlap: overlapWidth * overlapHeight };
+    }).sort((first, second) => first.overlap - second.overlap);
+    gamePanel.classList.toggle("is-left", corners[0].left);
+    gamePanel.classList.toggle("is-bottom", corners[0].bottom);
+  };
+
   const releaseAstronaut = () => {
     if (phase !== "docked" || !currentPlanet) return;
-    const stop = planetStops.find((planet) => planet.dataset.planet === currentPlanet);
-    if (stop) {
-      const stageRect = solarStage.getBoundingClientRect();
-      const stopRect = stop.getBoundingClientRect();
-      playerX = Math.min(94, ((stopRect.left + stopRect.width / 2 - stageRect.left) / stageRect.width) * 100 + 6);
-      playerY = Math.min(82, ((stopRect.top + stopRect.height / 2 - stageRect.top) / stageRect.height) * 100 + 9);
-    }
+    const bounds = astronautMovementBounds();
+    const position = clampAstronautToPlanet(
+      bounds.centerX + bounds.radiusX * 0.4,
+      bounds.centerY + bounds.radiusY * 0.4
+    );
+    playerX = position.x;
+    playerY = position.y;
     phase = "astronaut";
     updateProgress();
     saveProgress();
@@ -2315,7 +2350,7 @@ if (solarStage) {
       return;
     }
     showPlanetPanel(true);
-    announce(`Astronaut released on ${planets.get(currentPlanet).name}. Use arrow keys or W A S D to move.`);
+    announce(`Astronaut released on ${planets.get(currentPlanet).name}. Explore within the local area, then press E or use Interact to enter.`);
   };
 
   const returnToShip = () => {
@@ -2344,13 +2379,19 @@ if (solarStage) {
     if (phase !== "astronaut" || genesisRunPaused || genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive
       || genesisPostDialog.open || technosChallengeDialog.open || beaconMatchDialog.open) return;
     const step = 2.8;
-    if (direction === "up") playerY = Math.max(12, playerY - step);
-    if (direction === "down") playerY = Math.min(82, playerY + step);
-    if (direction === "left") playerX = Math.max(5, playerX - step);
-    if (direction === "right") playerX = Math.min(95, playerX + step);
+    let targetX = playerX;
+    let targetY = playerY;
+    if (direction === "up") targetY -= step;
+    if (direction === "down") targetY += step;
+    if (direction === "left") targetX -= step;
+    if (direction === "right") targetX += step;
+    const position = clampAstronautToPlanet(targetX, targetY);
+    playerX = position.x;
+    playerY = position.y;
     astronaut.style.left = `${playerX}%`;
     astronaut.style.top = `${playerY}%`;
     astronaut.classList.add("is-moving");
+    positionGamePanelAwayFromAstronaut();
     if (trailTimer) window.clearTimeout(trailTimer);
     trailTimer = window.setTimeout(() => astronaut.classList.remove("is-moving"), 320);
     saveProgress();
@@ -2378,10 +2419,15 @@ if (solarStage) {
 
     const bounds = solarStage.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
-    playerX = Math.min(95, Math.max(5, ((event.clientX - astronautDragOffsetX - bounds.left) / bounds.width) * 100));
-    playerY = Math.min(82, Math.max(12, ((event.clientY - astronautDragOffsetY - bounds.top) / bounds.height) * 100));
+    const position = clampAstronautToPlanet(
+      ((event.clientX - astronautDragOffsetX - bounds.left) / bounds.width) * 100,
+      ((event.clientY - astronautDragOffsetY - bounds.top) / bounds.height) * 100
+    );
+    playerX = position.x;
+    playerY = position.y;
     astronaut.style.left = `${playerX}%`;
     astronaut.style.top = `${playerY}%`;
+    positionGamePanelAwayFromAstronaut();
     event.preventDefault();
   };
 
@@ -2396,6 +2442,9 @@ if (solarStage) {
       astronaut.classList.remove("is-moving");
     }
     saveProgress();
+    if (phase === "astronaut") {
+      announce("Position saved within the planet's exploration zone. Press E or use Interact to open its activity.");
+    }
   };
 
   const openPlanetInteraction = () => {
@@ -2515,6 +2564,8 @@ if (solarStage) {
     savedProgress.beaconMatchedProjects = [];
     savedProgress.beaconPostActivated = false;
     savedProgress.forgeApproached = false;
+    savedProgress.forgeDialDecoded = false;
+    savedProgress.forgeWordDecoded = false;
     savedProgress.forgeCodeSolved = false;
     savedProgress.forgePostActivated = false;
     savedProgress.databaseUnlocked = false;
@@ -2528,6 +2579,9 @@ if (solarStage) {
     forgeDialPointerId = null;
     forgePuzzleMode = "dial";
     forgeWordGuesses = [];
+    technosAwaitingAdvance = false;
+    technosShownSkillIndex = -1;
+    technosJustCompletedIndex = -1;
     phase = "start";
     currentPlanet = null;
     playerX = 50;
@@ -2559,6 +2613,7 @@ if (solarStage) {
   const handleAction = (action, source) => {
     if (action === "start") beginGame();
     if (action === "resume") resumeGame();
+    if (action === "enter-immersive") enterGameImmersiveMode();
     if (action === "reset") resetProgress();
     if (action === "skip") skipToFullLight(true);
     if (action === "release") releaseAstronaut();
@@ -2571,6 +2626,7 @@ if (solarStage) {
     if (action === "open-technos-post") showTechnosPost(true);
     if (action === "close-technos-challenge") closeTechnosChallenge();
     if (action === "retry-technos-shape") retryTechnosShape();
+    if (action === "advance-technos") advanceTechnosConstellation();
     if (action === "start-beacon-match") openBeaconMemoryGame();
     if (action === "open-beacon-post") showBeaconPost(true);
     if (action === "close-beacon-match") closeBeaconMatchGame();
@@ -2580,7 +2636,7 @@ if (solarStage) {
     if (action === "forge-mode-dial") setForgePuzzleMode("dial");
     if (action === "forge-mode-word") setForgePuzzleMode("word");
     if (action === "forge-dial-step") moveForgeDial(Number(source.dataset.step));
-    if (action === "forge-lock-signal" && forgeDialValue === forgeDialTarget) completeForgePuzzle();
+    if (action === "forge-lock-signal" && forgeDialValue === forgeDialTarget) recordForgeSolution("dial");
     if (action === "retry-forge-word") {
       forgeWordGuesses = [];
       renderForgeWordGuesses();
@@ -2619,7 +2675,7 @@ if (solarStage) {
   genesisPostDialogContent.addEventListener("pointerdown", (event) => {
     if (!(event.target instanceof Element) || !event.isPrimary || event.button !== 0) return;
     const dial = event.target.closest("#forge-radio-dial");
-    if (!dial || forgePuzzleMode !== "dial") return;
+    if (!dial || forgePuzzleMode !== "dial" || savedProgress.forgeDialDecoded) return;
     forgeDialPointerId = event.pointerId;
     dial.setPointerCapture(event.pointerId);
     turnForgeDialToPointer(event);
@@ -2637,6 +2693,7 @@ if (solarStage) {
   });
   genesisPostDialogContent.addEventListener("keydown", (event) => {
     if (!(event.target instanceof Element) || !event.target.matches("#forge-radio-dial")) return;
+    if (savedProgress.forgeDialDecoded) return;
     if (event.key === "ArrowRight" || event.key === "ArrowUp") {
       event.preventDefault();
       moveForgeDial(1);

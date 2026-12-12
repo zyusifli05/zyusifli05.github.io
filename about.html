@@ -46,16 +46,8 @@
 
       <div class="game-utility-bar" aria-label="Game progress and options">
         <p id="game-progress-status" role="status" aria-live="polite">0 of 4 worlds visited.</p>
-        <div class="game-audio-controls" role="group" aria-label="Game sound controls">
-          <p id="game-audio-layer-status" role="status" aria-live="polite">DISCOVERY SCORE · 0 / 4 LAYERS</p>
-          <button class="game-utility-button game-audio-enable" id="game-audio-enable" type="button">Enable game sound</button>
-          <button class="game-utility-button" id="game-audio-mute" type="button" aria-pressed="false" hidden>Mute</button>
-          <label class="game-volume-control" for="game-audio-volume">Volume
-            <input id="game-audio-volume" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="Game music volume">
-          </label>
-        </div>
         <div class="game-utility-actions">
-          <button class="game-utility-button game-release-button" id="game-release-astronaut" type="button" data-game-action="release" hidden>Release astronaut</button>
+          <button class="game-utility-button game-immersive-enter" id="game-immersive-enter" type="button" data-game-action="enter-immersive">Enter full screen</button>
           <button class="game-utility-button" type="button" data-game-action="resume" hidden>Resume journey</button>
           <button class="game-utility-button" type="button" data-game-action="reset" disabled>Reset progress</button>
           <button class="game-utility-button game-skip-button" type="button" data-game-action="skip">Skip to full light</button>
@@ -65,6 +57,12 @@
 
       <div class="solar-stage" id="solar-stage" data-phase="start" role="group" aria-label="Interactive solar system" aria-describedby="keyboard-hint" tabindex="0">
         <div class="solar-stage-stars" aria-hidden="true"></div>
+        <div class="game-release-control">
+          <button class="game-release-button" id="game-release-astronaut" type="button" data-game-action="release" hidden>
+            <span class="game-release-icon" aria-hidden="true">↗</span>
+            <span>Release astronaut</span>
+          </button>
+        </div>
         <svg class="solar-orbits" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <radialGradient id="sun-core-gradient">
@@ -326,7 +324,10 @@
               <p class="technos-challenge-count" id="technos-current-skill">CONSTELLATION 1 / 3</p>
             </div>
             <p class="technos-challenge-route" id="technos-current-route">Skill 1 · Connect 1 → 2 → 3 → 1</p>
-            <svg class="technos-constellation-sky" id="technos-constellation-sky" viewBox="0 0 1000 520" role="group" aria-label="Interactive star map. Drag between numbered stars or focus a star and press Enter."></svg>
+            <div class="technos-constellation-field">
+              <svg class="technos-constellation-sky" id="technos-constellation-sky" viewBox="0 0 1000 520" role="group" aria-label="Interactive star map. Drag between numbered stars or focus a star and press Enter."></svg>
+              <div class="technos-skill-reveal" id="technos-skill-reveal" role="status" aria-live="polite" hidden></div>
+            </div>
             <div class="technos-challenge-footer">
               <p class="technos-challenge-status" id="technos-challenge-status" role="status" aria-live="polite">Begin at star 1.</p>
               <ol class="technos-skill-progress" id="technos-skill-progress" aria-label="Constellation progress">
@@ -335,6 +336,7 @@
                 <li data-technos-progress="2">Skill 3 · Awaiting connection</li>
               </ol>
               <div class="game-panel-actions">
+                <button class="game-panel-primary" id="technos-advance" type="button" data-game-action="advance-technos" hidden>Next constellation</button>
                 <button class="game-panel-secondary" type="button" data-game-action="retry-technos-shape">Retry this shape</button>
                 <button class="game-panel-secondary" type="button" data-game-action="close-technos-challenge">Pause challenge</button>
               </div>
@@ -482,7 +484,8 @@
           <article class="genesis-post forge-code-post">
             <p class="game-panel-kicker">FORGE PRIME / ENCRYPTED RELAY</p>
             <h3 id="planet-post-title">Decode the contact signal</h3>
-            <p class="forge-code-intro">Choose a decoding route. Both reveal the same contact post when solved.</p>
+            <p class="forge-code-intro">Solve both transmissions—the radio signal and the word cipher—to unlock the contact post.</p>
+            <p class="forge-code-progress" id="forge-code-progress" role="status" aria-live="polite">0 / 2 transmissions decoded</p>
             <div class="forge-code-tabs" role="group" aria-label="Choose a code-deciphering game">
               <button type="button" data-game-action="forge-mode-dial" aria-pressed="true">Tune the radio</button>
               <button type="button" data-game-action="forge-mode-word" aria-pressed="false">Decode the message</button>
@@ -561,7 +564,7 @@
       </div>
 
       <div class="game-controls">
-        <p class="keyboard-hint" id="keyboard-hint">Choose a planet to fly. At a dock, release the astronaut from the upper corner to enter. On a world, move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys. Press <kbd>E</kbd> to interact and <kbd>Esc</kbd> to return to the ship.</p>
+        <p class="keyboard-hint" id="keyboard-hint">Choose a planet to fly. At a dock, release the astronaut from the highlighted stage control or the docking description. On a world, move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys. Press <kbd>E</kbd> to interact and <kbd>Esc</kbd> to return to the ship.</p>
         <div class="touch-controls" role="group" aria-label="Flight and astronaut controls">
           <div class="direction-pad" role="group" aria-label="Move astronaut">
             <button type="button" data-move="up" aria-label="Move up" disabled>↑</button>
@@ -580,7 +583,8 @@
     <section class="about-feature section-wrap" id="mission" aria-labelledby="bio-title">
       <div class="about-character-card">
         <div class="astronaut-mount astronaut-about" data-astronaut aria-hidden="true"></div>
-        <span class="visual-caption">ILLUSTRATION · FIRST LIGHT</span>
+        <span class="profile-frame-index" aria-hidden="true">PORTRAIT / 01</span>
+        <span class="visual-caption">VISOR STUDY · FIRST LIGHT</span>
       </div>
       <div class="about-copy">
         <p class="section-index">01 <span>/</span> PROFILE</p>
@@ -589,7 +593,6 @@
         <p class="placeholder-name">[My name]</p>
         <p>[My introduction]</p>
         <p class="bio-footnote">Personal details are placeholders until you provide your own.</p>
-        <a class="text-link" href="projects.html">Explore my projects <span aria-hidden="true">→</span></a>
       </div>
     </section>
 
@@ -606,7 +609,12 @@
         <h3>Access required</h3>
         <p class="bio-lock-message">Collect the information from planet exploration to unlock the database</p>
         <p class="bio-lock-hint">Complete the records on all four planets, or open the database without playing.</p>
-        <button class="button button-primary bio-unlock-button" id="bio-unlock-database" type="button">Unlock database without playing</button>
+        <div class="bio-lock-actions">
+          <button class="button button-primary bio-start-exploration" type="button" data-game-action="start">
+            Start exploration <span aria-hidden="true">↗</span>
+          </button>
+          <button class="button button-quiet bio-unlock-button" id="bio-unlock-database" type="button">Unlock database without playing</button>
+        </div>
       </div>
 
       <div class="bio-database" id="bio-database" tabindex="-1" hidden>
