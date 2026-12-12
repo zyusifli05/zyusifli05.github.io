@@ -46,10 +46,19 @@
 
       <div class="game-utility-bar" aria-label="Game progress and options">
         <p id="game-progress-status" role="status" aria-live="polite">0 of 4 worlds visited.</p>
+        <div class="game-audio-controls" role="group" aria-label="Game sound controls">
+          <p id="game-audio-layer-status" role="status" aria-live="polite">DISCOVERY SCORE · 0 / 4 LAYERS</p>
+          <button class="game-utility-button game-audio-enable" id="game-audio-enable" type="button">Enable game sound</button>
+          <button class="game-utility-button" id="game-audio-mute" type="button" aria-pressed="false" hidden>Mute</button>
+          <label class="game-volume-control" for="game-audio-volume">Volume
+            <input id="game-audio-volume" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="Game music volume">
+          </label>
+        </div>
         <div class="game-utility-actions">
           <button class="game-utility-button" type="button" data-game-action="resume" hidden>Resume journey</button>
           <button class="game-utility-button" type="button" data-game-action="reset" disabled>Reset progress</button>
           <button class="game-utility-button game-skip-button" type="button" data-game-action="skip">Skip to full light</button>
+          <button class="game-utility-button game-immersive-exit" id="game-immersive-exit" type="button" data-game-action="exit-immersive" hidden>Exit full screen</button>
         </div>
       </div>
 
@@ -101,12 +110,44 @@
           </button>
         </nav>
 
-        <svg class="game-ship" viewBox="0 0 120 80" role="img" aria-label="Your spacecraft">
-          <path d="M9 43 41 32 88 8l17 4-20 27 23 14-9 10-39-10-28 15-9-5 14-19-28 5z" fill="#eee7da" stroke="#283249" stroke-width="3" stroke-linejoin="round" />
-          <path d="m44 39 34-9-16 13 24 11-31-7-21 12 10-18z" fill="#66738b" />
-          <path d="m10 43 32-11-8 9-24 5z" fill="#c68e62" />
-          <circle cx="55" cy="39" r="4" fill="#91d9e7" />
-          <path class="ship-flame" d="m10 43-9 1 9 4z" fill="#ffc16d" />
+        <svg class="game-ship" viewBox="0 0 160 110" role="img" aria-label="Detailed ivory and copper spacecraft">
+          <defs>
+            <linearGradient id="ship-hull" x1="0" y1="0" x2="1" y2="1">
+              <stop stop-color="#fff5df" />
+              <stop offset=".52" stop-color="#cfd3d3" />
+              <stop offset="1" stop-color="#778398" />
+            </linearGradient>
+            <linearGradient id="ship-wing" x1="0" y1="0" x2="1" y2="1">
+              <stop stop-color="#e7b487" />
+              <stop offset=".58" stop-color="#a86e54" />
+              <stop offset="1" stop-color="#4c5369" />
+            </linearGradient>
+            <linearGradient id="ship-canopy" x1="0" y1="0" x2="1" y2="1">
+              <stop stop-color="#bdf7f0" />
+              <stop offset=".45" stop-color="#49839a" />
+              <stop offset="1" stop-color="#172a43" />
+            </linearGradient>
+            <radialGradient id="ship-engine-glow">
+              <stop stop-color="#fff6c1" />
+              <stop offset=".38" stop-color="#ffc16d" />
+              <stop offset="1" stop-color="#f16f55" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <ellipse class="ship-engine-aura" cx="21" cy="55" rx="23" ry="15" fill="url(#ship-engine-glow)" />
+          <path class="ship-flame" d="M27 48 C16 42 5 43 0 54 C9 52 15 57 0 58 C11 67 22 65 29 60Z" fill="#f17b54" />
+          <path class="ship-flame-core" d="M29 51 C18 49 12 52 8 55 C18 54 18 58 8 59 C18 62 25 59 30 57Z" fill="#ffe5a0" />
+          <path d="M46 48 106 21 145 8 128 49 81 59Z" fill="url(#ship-wing)" stroke="#343c50" stroke-width="3" stroke-linejoin="round" />
+          <path d="M46 62 106 89 145 102 128 61 81 51Z" fill="url(#ship-wing)" stroke="#343c50" stroke-width="3" stroke-linejoin="round" />
+          <path d="m56 47 51-23-17 22-33 10zm0 17 51 23-17-22-33-10z" fill="#f1d5b3" opacity=".58" />
+          <path d="M20 50 125 48 156 53 160 55 156 58 125 62 20 60 39 55Z" fill="url(#ship-hull)" stroke="#283449" stroke-width="3" stroke-linejoin="round" />
+          <path d="m44 51 73-1-18 5 18 5-73-1 13-4z" fill="#8995a8" stroke="#424c60" stroke-width="1.5" />
+          <path d="M65 51 Q78 34 99 35 L115 47 106 54 69 55Z" fill="url(#ship-canopy)" stroke="#e1ae81" stroke-width="2.5" stroke-linejoin="round" />
+          <path d="m77 48 10-9m4 10 11-10" fill="none" stroke="#e6fbf7" stroke-opacity=".62" stroke-linecap="round" stroke-width="2" />
+          <path d="m42 51-8-13 12 3 13 8m-17 12-8 13 12-3 13-8" fill="#293448" stroke="#e0b28f" stroke-width="2" stroke-linejoin="round" />
+          <path d="m109 29 17-11m-14 54 18 12" fill="none" stroke="#ffe0ad" stroke-linecap="round" stroke-width="2" />
+          <circle cx="118" cy="51" r="2.3" fill="#9cf4e8" />
+          <circle cx="118" cy="59" r="2.3" fill="#ffcc78" />
+          <path d="m31 53-10 2 10 2" fill="none" stroke="#fff4d8" stroke-linecap="round" stroke-width="2" />
         </svg>
         <div class="genesis-asteroid-field" id="genesis-asteroid-field" aria-hidden="true" hidden></div>
         <div class="genesis-landing-scene" id="genesis-landing-scene" aria-hidden="true" hidden>
@@ -163,7 +204,7 @@
         </div>
         <div class="genesis-run-hud" id="genesis-run-hud" aria-label="Genesis asteroid run status" hidden>
           <p>ASTEROID RUN <span id="genesis-run-time" role="timer" aria-live="off">20 s</span></p>
-          <p id="genesis-run-hull">Hull 3 / 3</p>
+          <p id="genesis-run-hull">Hull 12 / 12</p>
           <p class="genesis-run-instruction">MOVE TO DODGE</p>
         </div>
         <div class="game-astronaut" id="game-astronaut" aria-hidden="true"></div>
@@ -179,6 +220,59 @@
             </div>
           </div>
         </section>
+        <div class="solar-golden-sweep" aria-hidden="true"></div>
+        <dialog class="solar-finale-dialog" id="solar-finale-dialog" aria-modal="true" aria-labelledby="solar-finale-title">
+          <div class="solar-finale-screen" id="solar-finale-screen" data-finale-phase="transmission">
+            <p class="solar-finale-kicker">FIRST LIGHT / FINAL TRANSMISSION</p>
+            <section class="solar-finale-scene finale-transmission" data-finale-scene="transmission" aria-labelledby="solar-finale-title">
+              <span class="finale-beacon-emblem" aria-hidden="true">✦</span>
+              <p class="solar-finale-index">BEACON · ALL FOUR WORLD RECORDS RECEIVED</p>
+              <h2 id="solar-finale-title">The last signal reaches home.</h2>
+              <p>Every world has shared its light. Beacon completes the transmission and sends the signal to the dark star.</p>
+            </section>
+            <section class="solar-finale-scene finale-system" data-finale-scene="system" aria-label="Golden light sweeps across the solar system" aria-hidden="true">
+              <p class="solar-finale-index">IGNITION / SOLAR SYSTEM</p>
+              <svg class="finale-system-art" viewBox="0 0 1000 600" aria-hidden="true">
+                <ellipse cx="500" cy="300" rx="135" ry="74" />
+                <ellipse cx="500" cy="300" rx="235" ry="132" />
+                <ellipse cx="500" cy="300" rx="365" ry="204" />
+                <ellipse cx="500" cy="300" rx="475" ry="274" />
+                <circle class="finale-system-star" cx="500" cy="300" r="44" />
+                <circle class="finale-system-world world-one" cx="635" cy="300" r="15" />
+                <circle class="finale-system-world world-two" cx="330" cy="300" r="19" />
+                <circle class="finale-system-world world-three" cx="760" cy="300" r="22" />
+                <circle class="finale-system-world world-four" cx="156" cy="300" r="13" />
+              </svg>
+              <h2>The star remembers.</h2>
+              <p>Warm light runs along every orbit.</p>
+              <span class="finale-sweep-beam" aria-hidden="true"></span>
+            </section>
+            <section class="solar-finale-scene finale-astronaut" data-finale-scene="astronaut" aria-labelledby="finale-astronaut-title" aria-hidden="true">
+              <figure class="finale-astronaut-figure">
+                <div class="finale-astronaut-wrap" id="finale-astronaut" data-astronaut aria-hidden="true"></div>
+                <figcaption>FIRST LIGHT · A NEW HORIZON</figcaption>
+              </figure>
+              <div class="finale-astronaut-copy">
+                <p class="solar-finale-index">THE JOURNEY CONTINUES</p>
+                <h2 id="finale-astronaut-title">A future in view.</h2>
+                <section class="finale-goal-slot" aria-labelledby="finale-goal-title">
+                  <h3 id="finale-goal-title">A future goal</h3>
+                  <p id="finale-future-goal">[Describe a goal I hope to work toward]</p>
+                </section>
+                <nav class="finale-project-links" aria-label="Explore portfolio projects">
+                  <a href="projects.html#project-1">Project 1 <span aria-hidden="true">→</span></a>
+                  <a href="projects.html#hour-of-code">Hour of Code <span aria-hidden="true">→</span></a>
+                  <a href="projects.html#robotics">Robotics <span aria-hidden="true">→</span></a>
+                </nav>
+                <div class="finale-actions">
+                  <button class="game-panel-primary" type="button" data-game-action="continue-illuminated">Explore the illuminated system</button>
+                  <button class="game-panel-secondary" type="button" data-game-action="replay-journey">Replay journey</button>
+                </div>
+              </div>
+            </section>
+            <button class="solar-finale-skip" id="solar-finale-skip" type="button" data-game-action="skip-finale">Skip sequence</button>
+          </div>
+        </dialog>
 
         <div class="game-live-message" id="game-live-message" role="status" aria-live="polite"></div>
         <dialog class="genesis-post-dialog" id="genesis-post-dialog" aria-modal="true" aria-labelledby="planet-post-title">
@@ -542,7 +636,7 @@
         <section class="bio-slot bio-future" aria-labelledby="future-goal-title">
           <h3 id="future-goal-title">A future goal</h3>
           <!-- EDIT HERE: Describe a goal for your future. -->
-          <p>[Describe a goal I hope to work toward]</p>
+          <p id="future-goal-content">[Describe a goal I hope to work toward]</p>
         </section>
       </div>
     </section>

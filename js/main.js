@@ -96,6 +96,7 @@ const astronautIllustration = (clipId) => `
         <path d="M128 103 Q158 89 190 90" fill="none" stroke="#e9f1f3" stroke-linecap="round" stroke-opacity=".48" stroke-width="3" />
         <path d="M220 137 L226 147 L237 152 L226 157 L220 167 L214 157 L203 152 L214 147 Z" fill="#f3f5ef" opacity=".96" />
         <path d="M124 120 Q128 151 153 163" fill="none" stroke="#e2ebef" stroke-linecap="round" stroke-opacity=".22" stroke-width="3" />
+        <path class="finale-visor-reflection" d="M120 144 Q128 165 149 172 M211 172 Q232 164 240 144" fill="none" stroke="#ffd889" stroke-linecap="round" stroke-width="4" />
       </g>
     </g>
   </svg>`;
@@ -173,6 +174,7 @@ const solarStage = document.querySelector("#solar-stage");
 if (solarStage) {
   const gamePanel = document.querySelector("#game-panel");
   const gamePanelContent = document.querySelector("#game-panel-content");
+  const solarSystemSection = document.querySelector(".solar-system-section");
   const progressStatus = document.querySelector("#game-progress-status");
   const liveMessage = document.querySelector("#game-live-message");
   const ship = document.querySelector(".game-ship");
@@ -216,8 +218,24 @@ if (solarStage) {
   const beaconProjectPreviewEmpty = document.querySelector("#beacon-project-preview-empty");
   const beaconProjectPreviewContent = document.querySelector("#beacon-project-preview-content");
   const beaconContinueButton = document.querySelector("#beacon-continue-button");
+  const gameAudioEnable = document.querySelector("#game-audio-enable");
+  const gameAudioMute = document.querySelector("#game-audio-mute");
+  const gameAudioVolume = document.querySelector("#game-audio-volume");
+  const gameAudioLayerStatus = document.querySelector("#game-audio-layer-status");
+  const immersiveExitButton = document.querySelector("#game-immersive-exit");
+  const finaleDialog = document.querySelector("#solar-finale-dialog");
+  const finaleScreen = document.querySelector("#solar-finale-screen");
+  const finaleSkipButton = document.querySelector("#solar-finale-skip");
+  const finaleFutureGoal = document.querySelector("#finale-future-goal");
   const storageKey = "first-light-solar-progress-v1";
   const genesisRunDuration = 20000;
+  const genesisHullMax = 12;
+  const postThemeClasses = [
+    "post-theme-genesis",
+    "post-theme-technos",
+    "post-theme-forge-prime",
+    "post-theme-beacon"
+  ];
   const planets = new Map([
     ["genesis", { name: "Genesis", description: "A quiet green world. Navigate the asteroid field to reveal its three-part story post." }],
     ["technos", { name: "Technos", description: "A world of blue circuits and quiet light. Restore three skill constellations to activate its archive." }],
@@ -243,7 +261,8 @@ if (solarStage) {
     beaconPostActivated: false,
     forgeApproached: false,
     forgeCodeSolved: false,
-    forgePostActivated: false
+    forgePostActivated: false,
+    starIgnited: false
   };
   let storageAvailable = true;
   let storageMessage = "";
@@ -282,12 +301,23 @@ if (solarStage) {
   let forgeDialPointerId = null;
   let forgePuzzleMode = "dial";
   let forgeWordGuesses = [];
+  let audioContext = null;
+  let masterGain = null;
+  let soundEnabled = false;
+  let soundMuted = false;
+  let audioVolume = Number(gameAudioVolume.value);
+  let audioDiscoveryCount = 0;
+  let audioLayers = [];
+  let melodyTimer = 0;
+  let melodyStep = 0;
+  let finaleTimer = 0;
+  let finaleRunId = 0;
   let currentPostPlanet = null;
   let currentPostScene = null;
   let genesisRunElapsed = 0;
   let genesisLastFrame = 0;
   let genesisNextAsteroid = 0.55;
-  let genesisHull = 3;
+  let genesisHull = genesisHullMax;
   let genesisInvulnerableUntil = 0;
   let genesisFrameId = 0;
   let genesisDisplayedSeconds = -1;
@@ -342,6 +372,7 @@ if (solarStage) {
         savedProgress.forgeApproached = parsed.forgeApproached === true;
         savedProgress.forgeCodeSolved = parsed.forgeCodeSolved === true;
         savedProgress.forgePostActivated = parsed.forgePostActivated === true;
+        savedProgress.starIgnited = parsed.starIgnited === true;
       }
     }
   } catch {
@@ -351,6 +382,199 @@ if (solarStage) {
   const announce = (message) => {
     liveMessage.textContent = message;
   };
+
+  const completedWorldCount = () => [
+    savedProgress.genesisLanded,
+    savedProgress.technosPostActivated,
+    savedProgress.forgePostActivated,
+    savedProgress.beaconPostActivated
+  ].filter(Boolean).length;
+
+  const addFinalePrompt = (root) => {
+    if (completedWorldCount() !== planets.size || savedProgress.starIgnited) return;
+    const actions = root.querySelector(".game-panel-actions");
+    if (!actions || actions.querySelector('[data-game-action="begin-finale"]')) return;
+    const note = document.createElement("p");
+    note.className = "finale-unlock-note";
+    note.textContent = "All four world records are complete. Beacon is ready to finish the transmission.";
+    actions.before(note);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "game-panel-primary finale-unlock-button";
+    button.dataset.gameAction = "begin-finale";
+    button.textContent = "Complete Beacon transmission";
+    actions.append(button);
+  };
+
+  const updateAudioControls = () => {
+    const labels = ["low hum", "pulse", "melody", "harmony"];
+    const soundState = !soundEnabled ? "SILENT" : soundMuted ? "MUTED" : "SOUND ON";
+    const discoveredLayers = audioDiscoveryCount
+      ? ` · ${labels.slice(0, audioDiscoveryCount).join(" + ")}`
+      : "";
+    gameAudioLayerStatus.textContent = `DISCOVERY SCORE · ${audioDiscoveryCount} / 4 LAYERS${discoveredLayers} · ${soundState}`;
+    gameAudioEnable.hidden = soundEnabled;
+    gameAudioMute.hidden = !soundEnabled;
+    gameAudioMute.textContent = soundMuted ? "Unmute" : "Mute";
+    gameAudioMute.setAttribute("aria-pressed", `${soundMuted}`);
+  };
+
+  const setAudioOutput = () => {
+    if (!audioContext || !masterGain) return;
+    const playingVideo = [...document.querySelectorAll("video")]
+      .some((video) => !video.paused && !video.ended);
+    const audible = soundEnabled && !soundMuted && !document.hidden;
+    const level = audible ? audioVolume * (playingVideo ? 0.12 : 1) : 0;
+    const now = audioContext.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setTargetAtTime(level, now, playingVideo ? 0.22 : 0.5);
+  };
+
+  const stopAudioLayer = (layer) => {
+    layer.oscillators.forEach((oscillator) => {
+      try {
+        oscillator.stop();
+      } catch {
+        return;
+      }
+      oscillator.disconnect();
+    });
+    layer.gains.forEach((gain) => gain.disconnect());
+  };
+
+  const playMelodyNote = () => {
+    const layer = audioLayers[2];
+    const oscillator = layer && layer.oscillators[0];
+    const gain = layer && layer.gains[0];
+    if (!audioContext || !oscillator || !gain) return;
+    const notes = [261.63, 293.66, 349.23, 392, 349.23, 293.66];
+    const now = audioContext.currentTime;
+    oscillator.frequency.setValueAtTime(notes[melodyStep % notes.length], now);
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.055, now + 0.16);
+    gain.gain.setValueAtTime(0.055, now + 0.38);
+    gain.gain.linearRampToValueAtTime(0, now + 0.78);
+    melodyStep += 1;
+  };
+
+  const createAudioLayer = (index) => {
+    if (!audioContext || !masterGain) return;
+    if (index === 0) {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = 55;
+      gain.gain.value = 0.045;
+      oscillator.connect(gain).connect(masterGain);
+      oscillator.start();
+      audioLayers[index] = { oscillators: [oscillator], gains: [gain] };
+    } else if (index === 1) {
+      const oscillator = audioContext.createOscillator();
+      const lfo = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const modulation = audioContext.createGain();
+      oscillator.type = "triangle";
+      oscillator.frequency.value = 82.41;
+      gain.gain.value = 0.018;
+      lfo.frequency.value = 0.72;
+      modulation.gain.value = 0.014;
+      oscillator.connect(gain).connect(masterGain);
+      lfo.connect(modulation).connect(gain.gain);
+      oscillator.start();
+      lfo.start();
+      audioLayers[index] = { oscillators: [oscillator, lfo], gains: [gain, modulation] };
+    } else if (index === 2) {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = 261.63;
+      gain.gain.value = 0;
+      oscillator.connect(gain).connect(masterGain);
+      oscillator.start();
+      audioLayers[index] = { oscillators: [oscillator], gains: [gain] };
+      playMelodyNote();
+      melodyTimer = window.setInterval(playMelodyNote, 1550);
+    } else {
+      const oscillators = [];
+      const gains = [];
+      [130.81, 164.81, 196].forEach((frequency, voiceIndex) => {
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = voiceIndex === 1 ? "triangle" : "sine";
+        oscillator.frequency.value = frequency;
+        gain.gain.value = 0.014;
+        oscillator.connect(gain).connect(masterGain);
+        oscillator.start();
+        oscillators.push(oscillator);
+        gains.push(gain);
+      });
+      audioLayers[index] = { oscillators, gains };
+    }
+  };
+
+  const syncAudioLayers = () => {
+    audioDiscoveryCount = completedWorldCount();
+    if (audioContext && soundEnabled) {
+      while (audioLayers.length < audioDiscoveryCount) createAudioLayer(audioLayers.length);
+      while (audioLayers.length > audioDiscoveryCount) {
+        const layer = audioLayers.pop();
+        if (layer) stopAudioLayer(layer);
+      }
+      if (audioDiscoveryCount < 3 && melodyTimer) {
+        window.clearInterval(melodyTimer);
+        melodyTimer = 0;
+      }
+    }
+    updateAudioControls();
+  };
+
+  const enableGameSound = async () => {
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextConstructor) {
+      gameAudioLayerStatus.textContent = "Web Audio is unavailable. The game remains playable without sound.";
+      gameAudioEnable.disabled = true;
+      return;
+    }
+    try {
+      if (!audioContext) {
+        audioContext = new AudioContextConstructor();
+        masterGain = audioContext.createGain();
+        masterGain.gain.value = 0;
+        masterGain.connect(audioContext.destination);
+      }
+      await audioContext.resume();
+      soundEnabled = true;
+      syncAudioLayers();
+      setAudioOutput();
+      updateAudioControls();
+      announce("Original game music enabled. Use the sound controls to mute or adjust volume.");
+    } catch (error) {
+      gameAudioLayerStatus.textContent = "Sound could not start. The game remains playable; try Enable game sound again.";
+      announce("Game audio could not start. Gameplay is unaffected.");
+      console.error("Unable to start game audio:", error);
+    }
+  };
+
+  gameAudioEnable.addEventListener("click", enableGameSound);
+  gameAudioMute.addEventListener("click", () => {
+    soundMuted = !soundMuted;
+    setAudioOutput();
+    updateAudioControls();
+    announce(soundMuted ? "Game sound muted. Discovery progress continues visually." : "Game sound unmuted.");
+  });
+  gameAudioVolume.addEventListener("input", () => {
+    audioVolume = Number(gameAudioVolume.value);
+    setAudioOutput();
+  });
+  ["play", "pause", "ended", "emptied"].forEach((eventName) => {
+    document.addEventListener(eventName, setAudioOutput, true);
+  });
+  document.addEventListener("visibilitychange", setAudioOutput);
+  finaleDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    announce("Use Skip sequence, Explore the illuminated system, or Replay journey to leave the finale.");
+  });
 
   const updateProgress = () => {
     const count = savedProgress.visited.length;
@@ -389,6 +613,7 @@ if (solarStage) {
       : forgePostActive ? "forge-landing"
       : genesisRunActive || genesisRunPaused ? "genesis-field" : "none";
     solarStage.classList.toggle("is-full-light", fullLight);
+    solarStage.classList.toggle("is-star-ignited", savedProgress.starIgnited);
     solarStage.classList.toggle("is-thrusting", walking);
     astronaut.style.left = `${playerX}%`;
     astronaut.style.top = `${playerY}%`;
@@ -396,6 +621,7 @@ if (solarStage) {
       ship.style.left = "50%";
       ship.style.top = "50%";
     }
+    syncAudioLayers();
   };
 
   const saveProgress = () => {
@@ -434,15 +660,32 @@ if (solarStage) {
     if (shouldRestoreFocus) solarStage.focus();
   };
 
-  const startPanelMarkup = () => `
+  const startPanelMarkup = () => {
+    const endingReady = completedWorldCount() === planets.size && !savedProgress.starIgnited;
+    const endingComplete = savedProgress.starIgnited;
+    const heading = endingComplete ? "The star is awake."
+      : endingReady ? "Beacon has one last signal."
+      : "A quiet system.";
+    const description = endingComplete
+      ? "The solar system is illuminated. Continue exploring or begin the journey again."
+      : endingReady
+        ? "All four worlds are complete. Finish the Beacon transmission to ignite the star."
+        : "The star is dark. Wake the ship when you are ready to explore.";
+    const action = endingComplete
+      ? '<button class="game-panel-primary" type="button" data-game-action="continue-illuminated">Explore the illuminated system</button><button class="game-panel-secondary" type="button" data-game-action="replay-journey">Replay journey</button>'
+      : endingReady
+        ? '<button class="game-panel-primary" type="button" data-game-action="begin-finale">Complete Beacon transmission</button>'
+        : `<button class="game-panel-primary" type="button" data-game-action="start">Wake the ship</button>
+      ${savedProgress.started ? '<button class="game-panel-secondary" type="button" data-game-action="resume">Resume journey</button>' : ""}`;
+    return `
     <p class="game-panel-kicker">MISSION CONTROL</p>
-    <h3 id="game-panel-title">A quiet system.</h3>
-    <p>The star is dark. Wake the ship when you are ready to explore.</p>
+    <h3 id="game-panel-title">${heading}</h3>
+    <p>${description}</p>
     <div class="game-panel-actions">
-      <button class="game-panel-primary" type="button" data-game-action="start">Wake the ship</button>
-      ${savedProgress.started ? '<button class="game-panel-secondary" type="button" data-game-action="resume">Resume journey</button>' : ""}
+      ${action}
       <button class="game-panel-secondary" type="button" data-game-action="skip">Skip to full light</button>
     </div>`;
+  };
 
   const showStartPanel = () => {
     showPanel(startPanelMarkup());
@@ -594,6 +837,7 @@ if (solarStage) {
       scene.hidden = true;
       scene.classList.remove("is-landed", "is-entering", "is-loading", "is-hologram", "is-expanding");
     });
+    genesisPostDialog.classList.remove(...postThemeClasses);
     genesisLandingCaption.textContent = "LANDING ON GENESIS";
     technosPostCaption.textContent = "LANDING ON TECHNOS";
     beaconPostCaption.textContent = "LANDING ON BEACON";
@@ -614,12 +858,17 @@ if (solarStage) {
       genesisDisplayedSeconds = remaining;
       genesisRunTime.textContent = `${remaining} s`;
     }
-    genesisRunHull.textContent = `Hull ${genesisHull} / 3`;
+    genesisRunHull.textContent = `Hull ${genesisHull} / ${genesisHullMax}`;
   };
 
-  const showPlanetPost = (template, planetName, focus, hologram = false) => {
+  const showPlanetPost = (template, planetName, focus, hologram = false, planetKey = currentPlanet) => {
     hidePanel();
     genesisPostDialogContent.innerHTML = template.innerHTML;
+    addFinalePrompt(genesisPostDialogContent);
+    genesisPostDialog.classList.remove(...postThemeClasses);
+    if (postThemeClasses.includes(`post-theme-${planetKey}`)) {
+      genesisPostDialog.classList.add(`post-theme-${planetKey}`);
+    }
     genesisPostDialog.querySelector("#planet-post-location").textContent = `${planetName.toUpperCase()} FIELD POST`;
     genesisPostDialog.querySelector("#planet-post-footnote").textContent = `${planetName.toUpperCase()} · FIELD NOTES 01`;
     const closeButton = genesisPostDialog.querySelector("#genesis-post-close");
@@ -641,9 +890,9 @@ if (solarStage) {
     }
   };
 
-  const showGenesisPost = (focus) => showPlanetPost(genesisPostTemplate, "Genesis", focus);
-  const showTechnosPost = (focus) => showPlanetPost(technosPostTemplate, "Technos", focus);
-  const showBeaconPost = (focus) => showPlanetPost(beaconPostTemplate, "Beacon", focus);
+  const showGenesisPost = (focus) => showPlanetPost(genesisPostTemplate, "Genesis", focus, false, "genesis");
+  const showTechnosPost = (focus) => showPlanetPost(technosPostTemplate, "Technos", focus, false, "technos");
+  const showBeaconPost = (focus) => showPlanetPost(beaconPostTemplate, "Beacon", focus, false, "beacon");
   const showGenesisPausePanel = () => {
     showPanel(`
       <p class="game-panel-kicker">GENESIS / FLIGHT PAUSED</p>
@@ -694,6 +943,7 @@ if (solarStage) {
     if (planet === "technos") savedProgress.technosPostActivated = true;
     if (planet === "beacon") savedProgress.beaconPostActivated = true;
     if (planet === "forge-prime") savedProgress.forgePostActivated = true;
+    if (postIsOpen) addFinalePrompt(genesisPostDialogContent);
     currentPostPlanet = null;
     currentPostScene = null;
     saveProgress();
@@ -705,6 +955,100 @@ if (solarStage) {
     announce(postIsOpen
       ? `The ${planetName} post has expanded to full screen.`
       : `${planetName} post activation is complete. Press E or Interact to read it.`);
+  };
+
+  const setFinalePhase = (phaseName) => {
+    finaleScreen.dataset.finalePhase = phaseName;
+    finaleScreen.querySelectorAll("[data-finale-scene]").forEach((scene) => {
+      scene.setAttribute("aria-hidden", `${scene.dataset.finaleScene !== phaseName}`);
+    });
+    finaleSkipButton.hidden = phaseName === "ending";
+    if (phaseName === "transmission") {
+      announce("Beacon has received all four world records. The final transmission is beginning.");
+    } else if (phaseName === "system") {
+      savedProgress.starIgnited = true;
+      solarStage.classList.add("is-star-ignited", "is-ignition-sweeping");
+      saveProgress();
+      announce("The star is igniting. Golden light is sweeping across the solar system.");
+    } else if (phaseName === "astronaut") {
+      solarStage.classList.remove("is-ignition-sweeping");
+      announce("The sunrise reaches the astronaut. The illuminated system remains explorable.");
+    } else {
+      savedProgress.starIgnited = true;
+      solarStage.classList.remove("is-ignition-sweeping");
+      phase = "ship";
+      currentPlanet = null;
+      fullLight = false;
+      saveProgress();
+      updateProgress();
+      const goal = document.querySelector("#future-goal-content");
+      finaleFutureGoal.textContent = goal ? goal.textContent.trim() : "[Describe a goal I hope to work toward]";
+      announce("Beacon transmission complete. The star is awake and all four worlds remain explorable.");
+    }
+  };
+
+  const finishFinaleSequence = () => {
+    if (finaleTimer) window.clearTimeout(finaleTimer);
+    finaleTimer = 0;
+    setFinalePhase("ending");
+    const explore = finaleDialog.querySelector('[data-game-action="continue-illuminated"]');
+    if (explore) window.requestAnimationFrame(() => explore.focus());
+  };
+
+  const advanceFinale = (runId) => {
+    if (runId !== finaleRunId || !finaleDialog.open) return;
+    const phaseName = finaleScreen.dataset.finalePhase;
+    if (phaseName === "transmission") setFinalePhase("system");
+    else if (phaseName === "system") setFinalePhase("astronaut");
+    else {
+      finishFinaleSequence();
+      return;
+    }
+    finaleTimer = window.setTimeout(
+      () => advanceFinale(runId),
+      reducedMotion ? 100 : phaseName === "system" ? 3200 : 2400
+    );
+  };
+
+  const startSolarFinale = () => {
+    if (completedWorldCount() !== planets.size || savedProgress.starIgnited) return;
+    if (genesisPostDialog.open) genesisPostDialog.close();
+    phase = "ship";
+    currentPlanet = null;
+    fullLight = false;
+    saveProgress();
+    updateProgress();
+    finaleRunId += 1;
+    if (finaleTimer) window.clearTimeout(finaleTimer);
+    finaleTimer = 0;
+    solarStage.classList.remove("is-ignition-sweeping");
+    setFinalePhase("transmission");
+    if (!finaleDialog.open) finaleDialog.showModal();
+    const runId = finaleRunId;
+    finaleTimer = window.setTimeout(
+      () => advanceFinale(runId),
+      reducedMotion ? 100 : 2500
+    );
+  };
+
+  const skipFinaleSequence = () => {
+    if (!finaleDialog.open) return;
+    finaleRunId += 1;
+    finishFinaleSequence();
+  };
+
+  const continueIlluminatedSystem = () => {
+    if (finaleDialog.open) finaleDialog.close();
+    if (finaleTimer) window.clearTimeout(finaleTimer);
+    finaleTimer = 0;
+    phase = "ship";
+    currentPlanet = null;
+    fullLight = false;
+    updateProgress();
+    saveProgress();
+    hidePanel();
+    solarStage.focus();
+    announce("The illuminated system is ready to explore. Select any planet to fly there.");
   };
 
   const startPostActivation = (planet) => {
@@ -757,7 +1101,7 @@ if (solarStage) {
         schedulePostActivation(() => {
           scene.classList.add("is-hologram");
           caption.textContent = `${planetName.toUpperCase()} POST HOLOGRAM`;
-          showPlanetPost(postTemplate, planetName, false, true);
+          showPlanetPost(postTemplate, planetName, false, true, planet);
           if (planet === "forge-prime") {
             genesisPostDialog.classList.add("is-forge-code");
             savedProgress.forgeApproached = true;
@@ -872,7 +1216,7 @@ if (solarStage) {
 
   const showForgePost = (focus) => {
     genesisPostDialog.classList.remove("is-forge-code");
-    showPlanetPost(forgePostTemplate, "Forge Prime", focus);
+    showPlanetPost(forgePostTemplate, "Forge Prime", focus, false, "forge-prime");
     if (savedProgress.forgeCodeSolved && !savedProgress.forgePostActivated) {
       savedProgress.forgePostActivated = true;
       saveProgress();
@@ -895,7 +1239,7 @@ if (solarStage) {
     currentPostScene = forgePostScene;
     forgePostScene.hidden = false;
     forgePostScene.classList.add("is-landed", "is-entering", "is-loading", "is-hologram");
-    showPlanetPost(forgeCodeTemplate, "Forge Prime", false, true);
+    showPlanetPost(forgeCodeTemplate, "Forge Prime", false, true, "forge-prime");
     genesisPostDialog.classList.add("is-forge-code");
     renderForgePuzzle();
     updateProgress();
@@ -1551,7 +1895,7 @@ if (solarStage) {
           astronaut.classList.add("is-hit");
           window.setTimeout(() => astronaut.classList.remove("is-hit"), 320);
           updateGenesisRunHud();
-          announce(`Asteroid hit. Hull ${genesisHull} of 3.`);
+          announce(`Asteroid hit. Hull ${genesisHull} of ${genesisHullMax}.`);
           if (genesisHull <= 0) {
             endGenesisRun();
             return false;
@@ -1591,7 +1935,7 @@ if (solarStage) {
     stopGenesisRun();
     genesisRunElapsed = 0;
     genesisNextAsteroid = 0.55;
-    genesisHull = 3;
+    genesisHull = genesisHullMax;
     genesisInvulnerableUntil = 0;
     genesisDisplayedSeconds = -1;
     playerX = 50;
@@ -1615,12 +1959,16 @@ if (solarStage) {
   };
 
   const renderFullLightPanel = () => {
+    const finaleAction = completedWorldCount() === planets.size && !savedProgress.starIgnited
+      ? '<button class="game-panel-primary" type="button" data-game-action="begin-finale">Complete Beacon transmission</button>'
+      : "";
     showPanel(`
       <p class="game-panel-kicker">FIRST LIGHT / OPEN SYSTEM</p>
       <h3 id="game-panel-title">All destinations revealed.</h3>
       <p>Every world is visible. This view does not add to your visited count.</p>
       <div class="game-panel-actions">
         <button class="game-panel-primary" type="button" data-game-action="read-bio">Read biography</button>
+        ${finaleAction}
         ${savedProgress.started ? '<button class="game-panel-secondary" type="button" data-game-action="resume">Resume journey</button>' : '<button class="game-panel-secondary" type="button" data-game-action="start">Wake the ship</button>'}
         <button class="game-panel-secondary" type="button" data-game-action="return-journey">Return to this view</button>
       </div>`);
@@ -1672,6 +2020,8 @@ if (solarStage) {
     const query = new URLSearchParams(window.location.search);
     query.delete("start");
     query.delete("fullLight");
+    if (document.body.classList.contains("game-immersive")) query.set("immersive", "1");
+    else query.delete("immersive");
     const search = query.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${search ? `?${search}` : ""}#game`);
     savedProgress.started = true;
@@ -1679,6 +2029,32 @@ if (solarStage) {
     saveProgress();
     hidePanel();
     announce("Ship ready. Choose any planet to fly there.");
+  };
+
+  const setGameImmersiveMode = (enabled) => {
+    document.body.classList.toggle("game-immersive", enabled);
+    immersiveExitButton.hidden = !enabled;
+  };
+
+  const exitGameImmersiveMode = () => {
+    setGameImmersiveMode(false);
+    const query = new URLSearchParams(window.location.search);
+    query.delete("start");
+    query.delete("fullLight");
+    query.delete("immersive");
+    const search = query.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${search ? `?${search}` : ""}#game`);
+    window.requestAnimationFrame(() => solarSystemSection.scrollIntoView({ block: "start" }));
+    announce("Full-screen game closed. Use the site navigation to continue.");
+  };
+
+  const replayJourney = () => {
+    if (finaleDialog.open) finaleDialog.close();
+    if (finaleTimer) window.clearTimeout(finaleTimer);
+    finaleTimer = 0;
+    resetProgress();
+    beginGame();
+    announce("Replay started. Choose any planet to begin a new journey.");
   };
 
   const resumeGame = () => {
@@ -1720,7 +2096,9 @@ if (solarStage) {
       currentPlanet = null;
       updateProgress();
       hidePanel();
-      announce("Journey resumed aboard the ship.");
+      announce(savedProgress.starIgnited
+        ? "The illuminated journey resumed aboard the ship."
+        : "Journey resumed aboard the ship.");
     }
   };
 
@@ -1980,6 +2358,7 @@ if (solarStage) {
     savedProgress.forgeApproached = false;
     savedProgress.forgeCodeSolved = false;
     savedProgress.forgePostActivated = false;
+    savedProgress.starIgnited = false;
     technosConnectedStars = [];
     beaconCards = [];
     beaconFlippedCards = [];
@@ -2044,6 +2423,11 @@ if (solarStage) {
     if (action === "close-panel") hidePanel();
     if (action === "read-bio") scrollToBiography();
     if (action === "return-journey") returnFromFullLight();
+    if (action === "begin-finale") startSolarFinale();
+    if (action === "skip-finale") skipFinaleSequence();
+    if (action === "continue-illuminated") continueIlluminatedSystem();
+    if (action === "replay-journey") replayJourney();
+    if (action === "exit-immersive") exitGameImmersiveMode();
   };
 
   document.addEventListener("click", (event) => {
@@ -2141,6 +2525,7 @@ if (solarStage) {
       }
       if (phase === "full-light") returnFromFullLight();
       else if (["astronaut", "docked", "flight"].includes(phase)) returnToShip();
+      else if (phase === "ship" && !finaleDialog.open && document.body.classList.contains("game-immersive")) exitGameImmersiveMode();
       return;
     }
     if (genesisPostDialog.open || technosChallengeDialog.open || beaconMatchDialog.open) return;
@@ -2162,9 +2547,13 @@ if (solarStage) {
   });
 
   updateProgress();
-  if (new URLSearchParams(window.location.search).get("fullLight") === "1") {
+  const initialQuery = new URLSearchParams(window.location.search);
+  if (initialQuery.get("start") === "1" || initialQuery.get("immersive") === "1") {
+    setGameImmersiveMode(true);
+  }
+  if (initialQuery.get("fullLight") === "1") {
     skipToFullLight(true);
-  } else if (new URLSearchParams(window.location.search).get("start") === "1") {
+  } else if (initialQuery.get("start") === "1") {
     beginGame();
   } else {
     showStartPanel();
