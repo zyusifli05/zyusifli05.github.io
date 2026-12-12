@@ -1,7 +1,7 @@
 document.documentElement.classList.add("js");
 
-// EDIT HERE: Set a portrait path here when ready (for example: "assets/images/profile.jpg").
-const PORTRAIT_SRC = "";
+// EDIT HERE: Set or replace the portrait path here.
+const PORTRAIT_SRC = "assets/images/profile.jpg";
 
 const menuButton = document.querySelector(".menu-toggle");
 const navigation = document.querySelector(".primary-navigation");
@@ -285,6 +285,8 @@ if (solarStage) {
   let astronautDragPointerId = null;
   let astronautDragOffsetX = 0;
   let astronautDragOffsetY = 0;
+  let astronautReleasing = false;
+  let astronautReleaseTimer = 0;
   let fullLight = false;
   let phaseBeforeFullLight = "start";
   let flightTimer = 0;
@@ -334,6 +336,8 @@ if (solarStage) {
   const genesisPostHologramDuration = reducedMotion ? 100 : 1750;
   const genesisPostExpandDuration = reducedMotion ? 100 : 1550;
   const flightDuration = reducedMotion ? 0 : 920;
+  const astronautReleaseLaunchDuration = reducedMotion ? 1 : 340;
+  const astronautReleaseFlightDuration = reducedMotion ? 1 : 1080;
 
   const closeUpId = `astronaut-${astronautId++}`;
   const playerId = `astronaut-${astronautId++}`;
@@ -489,6 +493,7 @@ if (solarStage) {
       const planet = planets.get(key);
       const visited = savedProgress.visited.includes(key);
       stop.classList.toggle("is-visited", visited);
+      stop.classList.toggle("is-current", phase === "astronaut" && currentPlanet === key);
       stop.querySelector(".planet-visit-state").textContent = visited ? "VISITED" : "NOT VISITED";
       stop.setAttribute(
         "aria-label",
@@ -500,13 +505,14 @@ if (solarStage) {
     });
 
     const walking = phase === "astronaut" && !genesisRunPaused
+      && !astronautReleasing
       && !genesisLandingActive && !technosPostActive && !beaconPostActive && !forgePostActive
       && !genesisPostDialog.open && !technosChallengeDialog.open && !beaconMatchDialog.open;
     touchMoveButtons.forEach((button) => {
       button.disabled = !walking;
     });
     touchInteractButton.disabled = !walking;
-    touchReturnButton.disabled = !["astronaut", "docked"].includes(phase);
+    touchReturnButton.disabled = astronautReleasing || !["astronaut", "docked"].includes(phase);
     solarStage.dataset.phase = phase;
     solarStage.dataset.encounter = genesisLandingActive
       ? "genesis-landing"
@@ -517,7 +523,7 @@ if (solarStage) {
     solarStage.classList.toggle("is-full-light", fullLight);
     solarStage.classList.toggle("is-star-ignited", savedProgress.starIgnited);
     solarStage.classList.toggle("is-thrusting", walking);
-    if (phase === "astronaut" && currentPlanet) {
+    if (phase === "astronaut" && currentPlanet && !astronautReleasing) {
       const position = clampAstronautToPlanet(playerX, playerY);
       playerX = position.x;
       playerY = position.y;
@@ -805,7 +811,7 @@ if (solarStage) {
     showPanel(`
       <p class="game-panel-kicker">GENESIS / FLIGHT PAUSED</p>
       <h3 id="game-panel-title">Take a breather.</h3>
-      <p>${Math.max(0, Math.ceil((genesisRunDuration - genesisRunElapsed) / 1000))} seconds remain in the asteroid field. Hull: ${genesisHull} of 3.</p>
+      <p>${Math.max(0, Math.ceil((genesisRunDuration - genesisRunElapsed) / 1000))} seconds remain in the asteroid field. Hull: ${genesisHull} of ${genesisHullMax}.</p>
       <div class="game-panel-actions">
         <button class="game-panel-primary" type="button" data-game-action="resume-genesis-run">Resume flight</button>
         <button class="game-panel-secondary" type="button" data-game-action="return-ship">Return to ship</button>
@@ -2078,6 +2084,7 @@ if (solarStage) {
   };
 
   const skipToFullLight = (scroll) => {
+    cancelAstronautRelease();
     if (genesisRunActive || genesisRunPaused) stopGenesisRun();
     if (genesisPostDialog.open && currentPostPlanet === "forge-prime") genesisPostDialog.close();
     if (genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive) stopPlanetPostActivation();
@@ -2252,6 +2259,18 @@ if (solarStage) {
 
   const astronautMovementBounds = () => {
     const stageBounds = solarStage.getBoundingClientRect();
+    if (stageBounds.width && stageBounds.height
+      && (genesisRunActive || genesisRunPaused || genesisLandingActive
+        || technosPostActive || beaconPostActive || forgePostActive)) {
+      const horizontalMargin = ((astronaut.offsetWidth / 2) / stageBounds.width) * 100;
+      const verticalMargin = ((astronaut.offsetHeight / 2) / stageBounds.height) * 100;
+      return {
+        centerX: 50,
+        centerY: 50,
+        radiusX: Math.max(1, 50 - horizontalMargin),
+        radiusY: Math.max(1, Math.min(34, 50 - verticalMargin))
+      };
+    }
     const stop = planetStops.find((planet) => planet.dataset.planet === currentPlanet);
     if (!stop || !stageBounds.width || !stageBounds.height) {
       return { centerX: 50, centerY: 50, radiusX: 18, radiusY: 18 };
@@ -2315,42 +2334,109 @@ if (solarStage) {
 
   const releaseAstronaut = () => {
     if (phase !== "docked" || !currentPlanet) return;
-    const bounds = astronautMovementBounds();
-    const position = clampAstronautToPlanet(
-      bounds.centerX + bounds.radiusX * 0.4,
-      bounds.centerY + bounds.radiusY * 0.4
-    );
-    playerX = position.x;
-    playerY = position.y;
+    const stop = planetStops.find((planet) => planet.dataset.planet === currentPlanet);
+    const postMarker = stop?.querySelector(".planet-post-marker");
+    const stageBounds = solarStage.getBoundingClientRect();
+    const shipBounds = ship.getBoundingClientRect();
+    if (!postMarker || !stageBounds.width || !stageBounds.height) {
+      announce("The planet post could not be located. Return to the ship and try docking again.");
+      return;
+    }
+
+    const start = {
+      x: ((shipBounds.left + shipBounds.width / 2 - stageBounds.left) / stageBounds.width) * 100,
+      y: ((shipBounds.top + shipBounds.height / 2 - stageBounds.top) / stageBounds.height) * 100
+    };
+    playerX = start.x;
+    playerY = start.y;
+    astronaut.classList.remove("is-moving", "is-entering-post", "is-launching", "is-traveling");
+    astronaut.classList.add("is-releasing");
+
     phase = "astronaut";
+    astronautReleasing = true;
+    hidePanel();
     updateProgress();
-    saveProgress();
-    if (currentPlanet === "genesis") {
-      if (savedProgress.genesisLanded) {
-        showGenesisPost(true);
-        announce("Landed on Genesis. The planet post is ready to read.");
-      } else {
-        startGenesisRun();
+    const markerBounds = postMarker.getBoundingClientRect();
+    const astronautWidth = astronaut.offsetWidth;
+    const astronautHeight = astronaut.offsetHeight;
+    const target = clampAstronautToPlanet(
+      ((markerBounds.left - astronautWidth / 2 - stageBounds.left) / stageBounds.width) * 100,
+      ((markerBounds.bottom - astronautHeight / 2 - stageBounds.top) / stageBounds.height) * 100
+    );
+    const launch = {
+      x: start.x + (8 / stageBounds.width) * 100,
+      y: start.y - (12 / stageBounds.height) * 100
+    };
+
+    astronaut.style.left = `${playerX}%`;
+    astronaut.style.top = `${playerY}%`;
+    solarStage.classList.add("is-astronaut-launching");
+    astronaut.getBoundingClientRect();
+
+    const finishRelease = () => {
+      if (!astronautReleasing || phase !== "astronaut") return;
+      astronautReleaseTimer = 0;
+      astronautReleasing = false;
+      astronaut.classList.remove("is-releasing", "is-launching", "is-traveling", "is-moving");
+      solarStage.classList.remove("is-astronaut-launching");
+      updateProgress();
+      saveProgress();
+      if (currentPlanet === "genesis") {
+        if (savedProgress.genesisLanded) {
+          showGenesisPost(true);
+          announce("Landed beside the Genesis post. The planet record is ready to read.");
+        } else {
+          startGenesisRun();
+        }
+        return;
       }
-      return;
-    }
-    if (currentPlanet === "technos" && savedProgress.technosPostActivated) {
-      showTechnosPost(true);
-      announce("Landed on Technos. The skill archive is ready to read.");
-      return;
-    }
-    if (currentPlanet === "beacon" && savedProgress.beaconPostActivated) {
-      showBeaconPost(true);
-      announce("Landed on Beacon. The project archive is ready to read.");
-      return;
-    }
-    if (currentPlanet === "forge-prime" && savedProgress.forgeCodeSolved) {
-      showForgePost(true);
-      announce("Landed on Forge Prime. The decoded contact post is ready to read.");
-      return;
-    }
-    showPlanetPanel(true);
-    announce(`Astronaut released on ${planets.get(currentPlanet).name}. Explore within the local area, then press E or use Interact to enter.`);
+      if (currentPlanet === "technos" && savedProgress.technosPostActivated) {
+        showTechnosPost(true);
+        announce("Landed beside the Technos post. The skill archive is ready to read.");
+        return;
+      }
+      if (currentPlanet === "beacon" && savedProgress.beaconPostActivated) {
+        showBeaconPost(true);
+        announce("Landed beside the Beacon post. The project archive is ready to read.");
+        return;
+      }
+      if (currentPlanet === "forge-prime" && savedProgress.forgeCodeSolved) {
+        showForgePost(true);
+        announce("Landed beside the Forge Prime post. The decoded contact record is ready to read.");
+        return;
+      }
+      showPlanetPanel(true);
+      announce(`The astronaut has landed beside the ${planets.get(currentPlanet).name} post. Press E or use Interact to enter.`);
+    };
+
+    window.requestAnimationFrame(() => {
+      if (!astronautReleasing || phase !== "astronaut") return;
+      astronaut.classList.add("is-launching", "is-moving");
+      playerX = launch.x;
+      playerY = launch.y;
+      astronaut.style.left = `${playerX}%`;
+      astronaut.style.top = `${playerY}%`;
+      astronautReleaseTimer = window.setTimeout(() => {
+        if (!astronautReleasing || phase !== "astronaut") return;
+        solarStage.classList.remove("is-astronaut-launching");
+        astronaut.classList.remove("is-launching");
+        astronaut.classList.add("is-traveling");
+        playerX = target.x;
+        playerY = target.y;
+        astronaut.style.left = `${playerX}%`;
+        astronaut.style.top = `${playerY}%`;
+        astronautReleaseTimer = window.setTimeout(finishRelease, astronautReleaseFlightDuration);
+      }, astronautReleaseLaunchDuration);
+    });
+    announce(`The astronaut is exiting the ship and flying toward the ${planets.get(currentPlanet).name} post.`);
+  };
+
+  const cancelAstronautRelease = () => {
+    if (astronautReleaseTimer) window.clearTimeout(astronautReleaseTimer);
+    astronautReleaseTimer = 0;
+    astronautReleasing = false;
+    astronaut.classList.remove("is-releasing", "is-launching", "is-traveling", "is-moving");
+    solarStage.classList.remove("is-astronaut-launching");
   };
 
   const returnToShip = () => {
@@ -2359,6 +2445,7 @@ if (solarStage) {
       flightTimer = 0;
     }
     if (!["astronaut", "docked", "flight"].includes(phase)) return;
+    cancelAstronautRelease();
     if (genesisPostDialog.open) genesisPostDialog.close();
     if (technosChallengeDialog.open) closeTechnosChallenge();
     if (beaconMatchDialog.open) closeBeaconMatchGame();
@@ -2376,7 +2463,7 @@ if (solarStage) {
   };
 
   const moveAstronaut = (direction) => {
-    if (phase !== "astronaut" || genesisRunPaused || genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive
+    if (phase !== "astronaut" || astronautReleasing || genesisRunPaused || genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive
       || genesisPostDialog.open || technosChallengeDialog.open || beaconMatchDialog.open) return;
     const step = 2.8;
     let targetX = playerX;
@@ -2398,7 +2485,7 @@ if (solarStage) {
   };
 
   const startAstronautDrag = (event) => {
-    if (event.button !== 0 || !event.isPrimary || phase !== "astronaut"
+    if (event.button !== 0 || !event.isPrimary || phase !== "astronaut" || astronautReleasing
       || genesisRunPaused || genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive
       || genesisPostDialog.open || technosChallengeDialog.open || beaconMatchDialog.open) return;
 
@@ -2413,7 +2500,7 @@ if (solarStage) {
   };
 
   const moveAstronautByPointer = (event) => {
-    if (event.pointerId !== astronautDragPointerId || phase !== "astronaut"
+    if (event.pointerId !== astronautDragPointerId || phase !== "astronaut" || astronautReleasing
       || genesisRunPaused || genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive
       || genesisPostDialog.open || technosChallengeDialog.open || beaconMatchDialog.open) return;
 
@@ -2448,7 +2535,7 @@ if (solarStage) {
   };
 
   const openPlanetInteraction = () => {
-    if (phase !== "astronaut" || !currentPlanet || genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive
+    if (phase !== "astronaut" || astronautReleasing || !currentPlanet || genesisLandingActive || technosPostActive || beaconPostActive || forgePostActive
       || genesisPostDialog.open || technosChallengeDialog.open || beaconMatchDialog.open) return;
     if (currentPlanet === "genesis") {
       if (savedProgress.genesisLanded) showGenesisPost(true);
@@ -2545,6 +2632,7 @@ if (solarStage) {
   };
 
   const resetProgress = () => {
+    cancelAstronautRelease();
     if (genesisPostDialog.open) genesisPostDialog.close();
     if (technosChallengeDialog.open) closeTechnosChallenge();
     if (beaconMatchDialog.open) closeBeaconMatchGame();
