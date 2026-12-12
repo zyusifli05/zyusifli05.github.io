@@ -1268,7 +1268,7 @@ html.js .scroll-reveal.is-visible { opacity: 1; transform: translate3d(0, 0, 0);
   box-shadow: inset 0 0 22px rgba(81, 206, 224, .08), 0 0 14px rgba(75, 190, 211, .12);
 }
 .genesis-post-dialog.is-hologram .genesis-post section p { color: #d3f5f8; }
-.genesis-post-dialog.is-screen-ready .genesis-post-screen { clip-path: circle(150vmax at 50% 50%); animation: none; }
+.genesis-post-dialog.is-screen-ready .genesis-post-screen { clip-path: none; animation: none; }
 .genesis-post-dialog { isolation: isolate; }
 .genesis-post-dialog::before {
   position: fixed;
@@ -1408,6 +1408,9 @@ html.js .scroll-reveal.is-visible { opacity: 1; transform: translate3d(0, 0, 0);
 .genesis-post-topbar p span { padding: 0 7px; color: #e6b486; }
 .genesis-post-topbar button { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid rgba(195, 211, 243, .3); background: rgba(18, 26, 39, .82); color: #f3f0e9; font-size: 1.5rem; cursor: pointer; }
 .genesis-post-topbar button:hover { border-color: #e1ad7f; color: #ffd5ae; }
+@media (max-width: 560px), (max-height: 500px) {
+  .genesis-post-topbar { position: sticky; z-index: 5; top: 0; padding: 10px 0; background: var(--planet-base, #090e1b); }
+}
 .genesis-post-dialog-content { display: flex; flex: 1; align-items: center; padding: clamp(32px, 7vh, 75px) 0; }
 .genesis-post-dialog .genesis-post { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 4vw, 42px); }
 .genesis-post-dialog .game-panel-kicker, .genesis-post-dialog h3, .genesis-post-dialog .game-panel-actions { grid-column: 1 / -1; }
@@ -1439,7 +1442,8 @@ html.js .scroll-reveal.is-visible { opacity: 1; transform: translate3d(0, 0, 0);
 }
 @keyframes genesis-post-screen-reveal {
   from { clip-path: circle(0 at 50% 50%); }
-  to { clip-path: circle(150vmax at 50% 50%); }
+  99% { clip-path: circle(150vmax at 50% 50%); }
+  to { clip-path: none; }
 }
 @keyframes genesis-post-content-in {
   from { opacity: 0; filter: blur(4px); transform: translateY(14px); }

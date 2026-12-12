@@ -837,6 +837,7 @@ if (solarStage) {
   const showPlanetPost = (template, planetName, focus, hologram = false, planetKey = currentPlanet) => {
     hidePanel();
     genesisPostDialogContent.innerHTML = template.innerHTML;
+    genesisPostDialog.scrollTop = 0;
     addFinalePrompt(genesisPostDialogContent);
     genesisPostDialog.classList.remove(...postThemeClasses);
     if (postThemeClasses.includes(`post-theme-${planetKey}`)) {
@@ -1862,8 +1863,9 @@ if (solarStage) {
       ? "Activate Beacon archive"
       : "Continue matching";
     beaconMatchStatus.textContent = `${beaconProjectName(projectIndex)} project card revealed.`;
-    announce(`${beaconProjectName(projectIndex)} project card opened with its video thumbnail, description, and Mission Archive link.`);
+    announce(`${beaconProjectName(projectIndex)} project summary opened.`);
     beaconContinueButton.focus({ preventScroll: true });
+    beaconContinueButton.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
   };
 
   const closeBeaconMatchGame = (announcePause = true) => {
@@ -1925,6 +1927,7 @@ if (solarStage) {
     const nextCard = beaconMemoryGrid.querySelector(".beacon-memory-card:not(.is-matched)");
     if (nextCard) {
       nextCard.focus({ preventScroll: true });
+      nextCard.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
       announce("Continue matching. Choose two more cards to reveal the next project.");
     }
   };
